@@ -26,7 +26,11 @@ public final class StandaloneShowEngine {
 	}
 
 	public static void setMode(Mode newMode) {
-		mode = newMode == null ? Mode.OFF : newMode;
+		Mode m = newMode == null ? Mode.OFF : newMode;
+		if (m != Mode.OFF && m != Mode.BLACKOUT && m != mode) {
+			com.tmrwcraft.telemetry.StageCraftTelemetry.recordShowStart();
+		}
+		mode = m;
 	}
 
 	public static Mode getMode() {
@@ -49,18 +53,22 @@ public final class StandaloneShowEngine {
 
 	public static void triggerBlinder() {
 		blinderUntilMs = System.currentTimeMillis() + 900L;
+		com.tmrwcraft.telemetry.StageCraftTelemetry.recordFxTrigger();
 	}
 
 	public static void triggerPyro() {
 		pyroUntilMs = System.currentTimeMillis() + 1400L;
+		com.tmrwcraft.telemetry.StageCraftTelemetry.recordFxTrigger();
 	}
 
 	public static void triggerSparks() {
 		sparksUntilMs = System.currentTimeMillis() + 1800L;
+		com.tmrwcraft.telemetry.StageCraftTelemetry.recordFxTrigger();
 	}
 
 	public static void triggerConfetti() {
 		confettiUntilMs = System.currentTimeMillis() + 1600L;
+		com.tmrwcraft.telemetry.StageCraftTelemetry.recordFxTrigger();
 	}
 
 	public static void resetAll(ServerDmxManager dmx) {

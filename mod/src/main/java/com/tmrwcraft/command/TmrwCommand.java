@@ -206,6 +206,23 @@ public final class TmrwCommand {
 											ctx.getSource().sendFeedback(() -> Text.literal("§b[StageCraft FX] §fBPM = §e" + b), true);
 											return 1;
 										}))))
+				.then(CommandManager.literal("stats")
+						.requires(src -> src.hasPermissionLevel(2))
+						.then(CommandManager.literal("on").executes(ctx -> {
+							com.tmrwcraft.telemetry.StageCraftTelemetry.setEnabled(true);
+							ctx.getSource().sendFeedback(() -> Text.literal("§a[StageCraft] §fAnonymous telemetry enabled."), true);
+							return 1;
+						}))
+						.then(CommandManager.literal("off").executes(ctx -> {
+							com.tmrwcraft.telemetry.StageCraftTelemetry.setEnabled(false);
+							ctx.getSource().sendFeedback(() -> Text.literal("§e[StageCraft] §fAnonymous telemetry disabled."), true);
+							return 1;
+						}))
+						.executes(ctx -> {
+							boolean on = com.tmrwcraft.telemetry.StageCraftTelemetry.isEnabled();
+							ctx.getSource().sendFeedback(() -> Text.literal("§b[StageCraft] §fTelemetry: " + (on ? "§aON" : "§cOFF") + " §7(/stagecraft stats on|off)"), false);
+							return 1;
+						}))
 				.then(CommandManager.literal("artnet")
 						.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.LIGHTING, TmrwRoles.Role.AUDIO))
 						.then(CommandManager.literal("status")

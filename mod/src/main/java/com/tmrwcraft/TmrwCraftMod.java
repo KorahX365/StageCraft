@@ -12,6 +12,7 @@ import com.tmrwcraft.net.ClockSyncResponsePayload;
 import com.tmrwcraft.net.SetFixtureDmxPayload;
 import com.tmrwcraft.net.TmrwNetwork;
 import com.tmrwcraft.registry.TmrwBlocks;
+import com.tmrwcraft.telemetry.StageCraftTelemetry;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -46,14 +47,19 @@ public class TmrwCraftMod implements ModInitializer {
 				TmrwCommand.register(dispatcher)
 		);
 
-		ServerLifecycleEvents.SERVER_STARTED.register(DMX_MANAGER::start);
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			DMX_MANAGER.start(server);
+			StageCraftTelemetry.onServerStarted(server);
+		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			CrowdVoteManager.despawnHologram(server);
+			StageCraftTelemetry.onServerStopping();
 			DMX_MANAGER.stop();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(CrowdVoteManager::tick);
 		ServerTickEvents.END_SERVER_TICK.register(VipDancerManager::tick);
 		ServerTickEvents.END_SERVER_TICK.register(srv -> StandaloneShowEngine.tick(srv, DMX_MANAGER));
+		ServerTickEvents.END_SERVER_TICK.register(StageCraftTelemetry::tick);
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			DMX_MANAGER.sendInitialState(handler.getPlayer());
