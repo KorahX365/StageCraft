@@ -179,8 +179,8 @@ public class TmrwCraftClientMod implements ClientModInitializer {
 			DMX_MANAGER.reset();
 		});
 
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-				dispatcher.register(ClientCommandManager.literal("tmrwc")
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+				var cRoot = ClientCommandManager.literal("stagecraftc")
 						.executes(ctx -> {
 							openQualityDelayTicks = 2;
 							return 1;
@@ -215,7 +215,9 @@ public class TmrwCraftClientMod implements ClientModInitializer {
 									DMX_MANAGER.getUniverse(0).update(test, 512, DMX_MANAGER.getClock().nowMs());
 									ctx.getSource().sendFeedback(Text.literal("Forced local client U0@1 GREEN"));
 									return 1;
-								})))
-		);
+								}));
+				var cNode = dispatcher.register(cRoot);
+				dispatcher.register(ClientCommandManager.literal("tmrwc").redirect(cNode));
+		});
 	}
 }

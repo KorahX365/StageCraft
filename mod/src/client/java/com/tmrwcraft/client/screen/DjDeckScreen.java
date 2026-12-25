@@ -2,15 +2,18 @@ package com.tmrwcraft.client.screen;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 /**
- * Interactive DJ Booth screen opened by right-clicking the DJ Deck block.
+ * Bedrock-style DJ Booth screen opened by right-clicking the DJ Deck block.
+ * Controls built-in standalone DMX FX & BPM without external software.
  */
 public class DjDeckScreen extends Screen {
+	private static final int PW = 264;
+	private static final int PH = 212;
+
 	public DjDeckScreen() {
-		super(Text.literal("Cabina DJ - Lanzador de Shows"));
+		super(Text.literal("STAGECRAFT DJ BOOTH"));
 	}
 
 	private void sendCmd(String cmd) {
@@ -21,42 +24,52 @@ public class DjDeckScreen extends Screen {
 
 	@Override
 	protected void init() {
-		int cx = width / 2;
-		int y = height / 2 - 75;
-		addDrawableChild(ButtonWidget.builder(Text.literal("▶ Titanium (Future Rave)"), b -> {
-			sendCmd("tmrw show play titanium");
-			close();
-		}).dimensions(cx - 110, y, 220, 22).build());
+		int px = (width - PW) / 2;
+		int py = (height - PH) / 2;
+		int lx = px + 14;
+		int rx = px + 136;
+		int bw = 114;
+		int y = py + 42;
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("▶ James Hype - Ferrari"), b -> {
-			sendCmd("tmrw show play ferrari");
-			close();
-		}).dimensions(cx - 110, y + 28, 220, 22).build());
+		addDrawableChild(BedrockUi.button(lx, y, bw, 22, "▶ Wave", BedrockUi.EMERALD, b -> sendCmd("stagecraft fx wave")));
+		addDrawableChild(BedrockUi.button(rx, y, bw, 22, "▶ Rave", BedrockUi.EMERALD, b -> sendCmd("stagecraft fx rave")));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("⏹ Parar Show"), b -> {
-			sendCmd("tmrw show stop");
-			close();
-		}).dimensions(cx - 110, y + 56, 220, 22).build());
+		addDrawableChild(BedrockUi.button(lx, y + 26, bw, 22, "🌈 Rainbow", BedrockUi.CYAN, b -> sendCmd("stagecraft fx rainbow")));
+		addDrawableChild(BedrockUi.button(rx, y + 26, bw, 22, "🌅 Chill", BedrockUi.CYAN, b -> sendCmd("stagecraft fx chill")));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("🎧 AutoDJ (Spotify Live)"), b -> {
-			if (client != null && client.player != null) {
-				sendCmd("autodj " + client.player.getName().getString());
-			}
-			close();
-		}).dimensions(cx - 110, y + 86, 220, 22).build());
+		int bpmW = 55;
+		addDrawableChild(BedrockUi.button(lx, y + 58, bpmW, 20, "120 BPM", BedrockUi.BORDER, b -> sendCmd("stagecraft fx bpm 120")));
+		addDrawableChild(BedrockUi.button(lx + 59, y + 58, bpmW, 20, "128 BPM", BedrockUi.BORDER, b -> sendCmd("stagecraft fx bpm 128")));
+		addDrawableChild(BedrockUi.button(rx, y + 58, bpmW, 20, "140 BPM", BedrockUi.BORDER, b -> sendCmd("stagecraft fx bpm 140")));
+		addDrawableChild(BedrockUi.button(rx + 59, y + 58, bpmW, 20, "160 BPM", BedrockUi.BORDER, b -> sendCmd("stagecraft fx bpm 160")));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("⏹ Parar AutoDJ"), b -> {
-			sendCmd("autodj stop");
-			close();
-		}).dimensions(cx - 110, y + 114, 220, 22).build());
+		addDrawableChild(BedrockUi.button(lx, y + 88, bw, 22, "💥 Drop Hit", BedrockUi.AMBER, b -> {
+			sendCmd("stagecraft fx blinder");
+			sendCmd("stagecraft fx pyro");
+		}));
+		addDrawableChild(BedrockUi.button(rx, y + 88, bw, 22, "⏹ Stop FX", BedrockUi.RED, b -> sendCmd("stagecraft fx off")));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Cerrar"), b -> close())
-				.dimensions(cx - 50, y + 146, 100, 20).build());
+		addDrawableChild(BedrockUi.button(px + 82, y + 124, 100, 20, "Close", BedrockUi.BORDER, b -> close()));
+	}
+
+	@Override
+	public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+		ctx.fill(0, 0, width, height, 0x880B0E14);
 	}
 
 	@Override
 	public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+		renderBackground(ctx, mouseX, mouseY, delta);
+		int px = (width - PW) / 2;
+		int py = (height - PH) / 2;
+		BedrockUi.drawPanel(ctx, px, py, PW, PH, BedrockUi.CYAN);
+		ctx.drawTextWithShadow(textRenderer, title, px + 14, py + 12, BedrockUi.CYAN);
+		ctx.drawTextWithShadow(textRenderer, Text.literal("Live FX & Tempo Control"), px + 14, py + 24, BedrockUi.TEXT_MUTED);
 		super.render(ctx, mouseX, mouseY, delta);
-		ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 100, 0x00E5FF);
+	}
+
+	@Override
+	public boolean shouldPause() {
+		return false;
 	}
 }

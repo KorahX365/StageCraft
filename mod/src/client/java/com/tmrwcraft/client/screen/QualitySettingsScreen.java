@@ -1,17 +1,18 @@
 package com.tmrwcraft.client.screen;
 
 import com.tmrwcraft.client.TmrwQualityConfig;
+import com.tmrwcraft.telemetry.StageCraftTelemetry;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 /**
- * Interactive graphics quality & hardware-preset screen.
- * Shown automatically on first join to any server or singleplayer world,
- * and accessible anytime via /tmrwc quality or the FOH console.
+ * Bedrock-style graphics quality & hardware-preset screen.
+ * Shown automatically on first join to any world, and accessible anytime via /stagecraftc or FOH Desk.
  */
 public class QualitySettingsScreen extends Screen {
+	private static final int PW = 420;
+	private static final int PH = 236;
 	private final String worldKey;
 	private final boolean firstJoinPrompt;
 	private final TmrwQualityConfig.Preset recommended;
@@ -19,7 +20,7 @@ public class QualitySettingsScreen extends Screen {
 	private final int cpuThreads;
 
 	public QualitySettingsScreen(String worldKey, boolean firstJoinPrompt) {
-		super(Text.literal("TmrwCraft - Ajustes de Calidad Gráfica"));
+		super(Text.literal("STAGECRAFT — GRAPHICS QUALITY"));
 		this.worldKey = worldKey;
 		this.firstJoinPrompt = firstJoinPrompt;
 		this.recommended = TmrwQualityConfig.detectRecommendedPreset();
@@ -38,36 +39,37 @@ public class QualitySettingsScreen extends Screen {
 	@Override
 	protected void init() {
 		TmrwQualityConfig q = TmrwQualityConfig.get();
-		int cx = width / 2;
-		int top = Math.max(46, height / 2 - 110);
+		int px = (width - PW) / 2;
+		int py = (height - PH) / 2;
+		int top = py + 44;
 
-		// Preset bar (5 presets)
 		TmrwQualityConfig.Preset[] presets = TmrwQualityConfig.Preset.values();
 		int pw = 76;
 		int gap = 4;
-		int startX = cx - (presets.length * pw + (presets.length - 1) * gap) / 2;
+		int startX = px + (PW - (presets.length * pw + (presets.length - 1) * gap)) / 2;
 		for (int i = 0; i < presets.length; i++) {
 			TmrwQualityConfig.Preset p = presets[i];
-			String tag = (q.preset == p ? "★ " : "") + switch (p) {
-				case POTATO -> "Patata";
-				case LOW -> "Bajo";
-				case MEDIUM -> "Medio";
-				case HIGH -> "Alto";
+			boolean active = q.preset == p;
+			String tag = (active ? "★ " : "") + switch (p) {
+				case POTATO -> "Potato";
+				case LOW -> "Low";
+				case MEDIUM -> "Medium";
+				case HIGH -> "High";
 				case ULTRA -> "Ultra";
 			};
-			addDrawableChild(ButtonWidget.builder(Text.literal(tag), b -> {
-				q.applyPreset(p);
-				rebuild();
-			}).dimensions(startX + i * (pw + gap), top, pw, 20).build());
+			addDrawableChild(BedrockUi.button(startX + i * (pw + gap), top, pw, 20, tag,
+					active ? BedrockUi.EMERALD : BedrockUi.BORDER, b -> {
+						q.applyPreset(p);
+						rebuild();
+					}));
 		}
 
-		// Manual editable settings (2 columns)
 		int y = top + 28;
-		int leftX = cx - 196;
-		int rightX = cx + 4;
+		int leftX = px + 14;
+		int rightX = px + 214;
 		int bw = 192;
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Haces Focos: " + q.beamRenderPercent + "%"), b -> {
+		addDrawableChild(BedrockUi.button(leftX, y, bw, 20, "Beam Render: " + q.beamRenderPercent + "%", BedrockUi.BORDER, b -> {
 			q.beamRenderPercent = switch (q.beamRenderPercent) {
 				case 25 -> 35;
 				case 35 -> 50;
@@ -76,21 +78,21 @@ public class QualitySettingsScreen extends Screen {
 				default -> 25;
 			};
 			rebuild();
-		}).dimensions(leftX, y, bw, 20).build());
+		}));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Raycasts Suelo: " + (q.raycastsEnabled ? "ON" : "OFF")), b -> {
+		addDrawableChild(BedrockUi.button(rightX, y, bw, 20, "Floor Raycasts: " + (q.raycastsEnabled ? "ON" : "OFF"), BedrockUi.BORDER, b -> {
 			q.raycastsEnabled = !q.raycastsEnabled;
 			if (!q.raycastsEnabled) q.floorFootprints = false;
 			rebuild();
-		}).dimensions(rightX, y, bw, 20).build());
+		}));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Manchas de Luz: " + (q.floorFootprints ? "ON" : "OFF")), b -> {
+		addDrawableChild(BedrockUi.button(leftX, y + 24, bw, 20, "Floor Footprints: " + (q.floorFootprints ? "ON" : "OFF"), BedrockUi.BORDER, b -> {
 			q.floorFootprints = !q.floorFootprints;
 			if (q.floorFootprints) q.raycastsEnabled = true;
 			rebuild();
-		}).dimensions(leftX, y + 24, bw, 20).build());
+		}));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Rayos por Láser: " + q.laserBeamsMax), b -> {
+		addDrawableChild(BedrockUi.button(rightX, y + 24, bw, 20, "Laser Beams Max: " + q.laserBeamsMax, BedrockUi.BORDER, b -> {
 			q.laserBeamsMax = switch (q.laserBeamsMax) {
 				case 1 -> 3;
 				case 3 -> 5;
@@ -98,21 +100,21 @@ public class QualitySettingsScreen extends Screen {
 				default -> 1;
 			};
 			rebuild();
-		}).dimensions(rightX, y + 24, bw, 20).build());
+		}));
 
 		String ledTxt = switch (q.ledWallQuality) {
-			case 1 -> "Baja (15Hz)";
-			case 2 -> "Media (24Hz)";
+			case 1 -> "Low (15Hz)";
+			case 2 -> "Med (24Hz)";
 			case 4 -> "Ultra (60Hz)";
-			default -> "Alta (30Hz)";
+			default -> "High (30Hz)";
 		};
-		addDrawableChild(ButtonWidget.builder(Text.literal("Pantalla LED: " + ledTxt), b -> {
+		addDrawableChild(BedrockUi.button(leftX, y + 48, bw, 20, "LED Wall: " + ledTxt, BedrockUi.BORDER, b -> {
 			q.ledWallQuality = (q.ledWallQuality % 4) + 1;
 			rebuild();
-		}).dimensions(leftX, y + 48, bw, 20).build());
+		}));
 
-		String pTxt = !q.particlesEnabled ? "OFF" : (q.particleDensity <= 0.4f ? "Baja" : (q.particleDensity <= 0.7f ? "Media" : "Alta"));
-		addDrawableChild(ButtonWidget.builder(Text.literal("Partículas Pyro/Humo: " + pTxt), b -> {
+		String pTxt = !q.particlesEnabled ? "OFF" : (q.particleDensity <= 0.4f ? "Low" : (q.particleDensity <= 0.7f ? "Med" : "High"));
+		addDrawableChild(BedrockUi.button(rightX, y + 48, bw, 20, "Pyro Particles: " + pTxt, BedrockUi.BORDER, b -> {
 			if (!q.particlesEnabled) {
 				q.particlesEnabled = true;
 				q.particleDensity = 0.35f;
@@ -124,9 +126,9 @@ public class QualitySettingsScreen extends Screen {
 				q.particlesEnabled = false;
 			}
 			rebuild();
-		}).dimensions(rightX, y + 48, bw, 20).build());
+		}));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Distancia Render: " + q.renderDistance + "m"), b -> {
+		addDrawableChild(BedrockUi.button(leftX, y + 72, bw, 20, "Render Dist: " + q.renderDistance + "m", BedrockUi.BORDER, b -> {
 			q.renderDistance = switch (q.renderDistance) {
 				case 96 -> 128;
 				case 128 -> 160;
@@ -135,27 +137,28 @@ public class QualitySettingsScreen extends Screen {
 				default -> 96;
 			};
 			rebuild();
-		}).dimensions(leftX, y + 72, bw, 20).build());
+		}));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Fixtures Extra (U12): " + (q.extraFixturesEnabled ? "ON" : "OFF")), b -> {
-			q.extraFixturesEnabled = !q.extraFixturesEnabled;
-			rebuild();
-		}).dimensions(rightX, y + 72, bw, 20).build());
+		boolean statsOn = StageCraftTelemetry.isEnabled();
+		addDrawableChild(BedrockUi.button(rightX, y + 72, bw, 20, "Stats Telemetry: " + (statsOn ? "ON" : "OFF"),
+				statsOn ? BedrockUi.EMERALD : BedrockUi.BORDER, b -> {
+					StageCraftTelemetry.setEnabled(!statsOn);
+					rebuild();
+				}));
 
-		// Bottom action buttons
-		addDrawableChild(ButtonWidget.builder(Text.literal("↺ Auto-Detectar (" + recommended.label + ")"), b -> {
+		addDrawableChild(BedrockUi.button(leftX, y + 104, bw, 22, "↺ Auto-Detect (" + recommended.label + ")", BedrockUi.CYAN, b -> {
 			q.applyPreset(recommended);
 			rebuild();
-		}).dimensions(leftX, y + 104, bw, 22).build());
+		}));
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("✔ Guardar y Aplicar"), b -> {
+		addDrawableChild(BedrockUi.button(rightX, y + 104, bw, 22, "✔ Save & Apply", BedrockUi.EMERALD, b -> {
 			if (worldKey != null) {
 				q.markWorldConfigured(worldKey);
 			} else {
 				q.save();
 			}
 			close();
-		}).dimensions(rightX, y + 104, bw, 22).build());
+		}));
 	}
 
 	@Override
@@ -167,15 +170,21 @@ public class QualitySettingsScreen extends Screen {
 	}
 
 	@Override
+	public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+		ctx.fill(0, 0, width, height, 0x880B0E14);
+	}
+
+	@Override
 	public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+		renderBackground(ctx, mouseX, mouseY, delta);
+		int px = (width - PW) / 2;
+		int py = (height - PH) / 2;
+		BedrockUi.drawPanel(ctx, px, py, PW, PH, BedrockUi.EMERALD);
+
+		ctx.drawTextWithShadow(textRenderer, title, px + 14, py + 12, BedrockUi.EMERALD_LIGHT);
+		String shortGpu = gpuName.length() > 44 ? gpuName.substring(0, 44) + "..." : gpuName;
+		String sub = "Detected: " + shortGpu + " (" + cpuThreads + " threads) · Recommended: " + recommended.label;
+		ctx.drawTextWithShadow(textRenderer, Text.literal(sub), px + 14, py + 24, BedrockUi.CYAN);
 		super.render(ctx, mouseX, mouseY, delta);
-		int cx = width / 2;
-		int top = Math.max(46, height / 2 - 110);
-		ctx.drawCenteredTextWithShadow(textRenderer, title, cx, top - 34, 0xFFB300);
-		String shortGpu = gpuName.length() > 42 ? gpuName.substring(0, 42) + "..." : gpuName;
-		String sub = firstJoinPrompt
-				? "Primera entrada aquí — Recomendado: " + recommended.label + " (" + shortGpu + ", " + cpuThreads + " hilos)"
-				: "Detectado: " + shortGpu + " (" + cpuThreads + " hilos) — Mismo show para cualquier PC";
-		ctx.drawCenteredTextWithShadow(textRenderer, Text.literal(sub), cx, top - 18, 0xB8E0FF);
 	}
 }

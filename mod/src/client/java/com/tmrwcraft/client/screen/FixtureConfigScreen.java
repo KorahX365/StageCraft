@@ -5,39 +5,41 @@ import com.tmrwcraft.net.SetFixtureDmxPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
 /**
- * Unified DMX configuration screen for all TmrwCraft festival fixtures.
+ * Bedrock-style unified DMX configuration screen for all StageCraft fixtures.
  */
 public class FixtureConfigScreen extends Screen {
+	private static final int PW = 244;
+	private static final int PH = 166;
 	private final DmxFixtureBlockEntity blockEntity;
 	private TextFieldWidget universeField;
 	private TextFieldWidget addressField;
 
 	public FixtureConfigScreen(DmxFixtureBlockEntity blockEntity) {
-		super(Text.translatable("screen.tmrwcraft.fixture_config"));
+		super(Text.literal("DMX PATCHING"));
 		this.blockEntity = blockEntity;
 	}
 
 	@Override
 	protected void init() {
-		int centerX = this.width / 2;
-		int centerY = this.height / 2;
+		int px = (width - PW) / 2;
+		int py = (height - PH) / 2;
+		int fx = px + 16;
+		int fw = PW - 32;
 
-		universeField = new TextFieldWidget(this.textRenderer, centerX - 60, centerY - 26, 120, 20, Text.literal("Universe"));
+		universeField = new TextFieldWidget(this.textRenderer, fx, py + 48, fw, 20, Text.literal("Universe"));
 		universeField.setText(String.valueOf(blockEntity.getUniverse()));
 		addDrawableChild(universeField);
 
-		addressField = new TextFieldWidget(this.textRenderer, centerX - 60, centerY + 10, 120, 20, Text.literal("Address"));
+		addressField = new TextFieldWidget(this.textRenderer, fx, py + 88, fw, 20, Text.literal("Address"));
 		addressField.setText(String.valueOf(blockEntity.getStartAddress()));
 		addDrawableChild(addressField);
 
-		addDrawableChild(ButtonWidget.builder(Text.literal("Save DMX"), button -> saveAndClose())
-				.dimensions(centerX - 60, centerY + 42, 120, 20)
-				.build());
+		addDrawableChild(BedrockUi.button(fx, py + 118, 102, 20, "Save DMX", BedrockUi.EMERALD, button -> saveAndClose()));
+		addDrawableChild(BedrockUi.button(fx + 110, py + 118, 102, 20, "Cancel", BedrockUi.BORDER, button -> close()));
 	}
 
 	private void saveAndClose() {
@@ -59,27 +61,34 @@ public class FixtureConfigScreen extends Screen {
 	}
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-		super.render(context, mouseX, mouseY, delta);
-		int centerX = this.width / 2;
-		int centerY = this.height / 2;
+	public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+		ctx.fill(0, 0, width, height, 0x880B0E14);
+	}
 
-		context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(blockEntity.getFixtureLabel()), centerX, centerY - 68, 0xFFFFFF);
-		context.drawTextWithShadow(this.textRenderer, Text.literal("Art-Net Universe (0-32767):"), centerX - 60, centerY - 38, 0xCCCCCC);
+	@Override
+	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+		renderBackground(context, mouseX, mouseY, delta);
+		int px = (width - PW) / 2;
+		int py = (height - PH) / 2;
+		BedrockUi.drawPanel(context, px, py, PW, PH, BedrockUi.EMERALD);
+
+		context.drawTextWithShadow(this.textRenderer, Text.literal(blockEntity.getFixtureLabel()), px + 16, py + 12, BedrockUi.EMERALD_LIGHT);
+		context.drawTextWithShadow(this.textRenderer, Text.literal("Art-Net Universe (0-32767):"), px + 16, py + 36, BedrockUi.TEXT_MUTED);
 		context.drawTextWithShadow(
 				this.textRenderer,
 				Text.literal("DMX Address (1-" + blockEntity.getMaxStartAddress() + "):"),
-				centerX - 60,
-				centerY - 2,
-				0xCCCCCC
+				px + 16,
+				py + 76,
+				BedrockUi.TEXT_MUTED
 		);
 		context.drawCenteredTextWithShadow(
 				this.textRenderer,
 				Text.literal(blockEntity.getChannelLayoutHint()),
-				centerX,
-				centerY + 72,
-				0x88CCFF
+				width / 2,
+				py + 146,
+				BedrockUi.CYAN
 		);
+		super.render(context, mouseX, mouseY, delta);
 	}
 
 	@Override
