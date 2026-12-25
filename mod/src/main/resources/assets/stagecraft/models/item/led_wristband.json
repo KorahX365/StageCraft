@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "band": "minecraft:block/white_concrete",
+    "clasp": "minecraft:block/black_concrete",
+    "particle": "minecraft:block/white_concrete"
+  },
+  "display": {
+    "thirdperson_righthand": {"rotation": [45, 0, 0], "translation": [0, 2, 1], "scale": [0.7, 0.7, 0.7]},
+    "firstperson_righthand": {"rotation": [0, 20, 0], "translation": [1, 3, 0], "scale": [0.7, 0.7, 0.7]},
+    "gui": {"rotation": [30, 225, 0], "translation": [0, 1, 0], "scale": [1.1, 1.1, 1.1]}
+  },
+  "elements": [
+    {
+      "from": [4, 5, 5],
+      "to": [12, 9, 11],
+      "shade": false,
+      "faces": {
+        "north": {"texture": "#band", "tintindex": 0},
+        "south": {"texture": "#band", "tintindex": 0},
+        "east": {"texture": "#band", "tintindex": 0},
+        "west": {"texture": "#band", "tintindex": 0},
+        "up": {"texture": "#clasp"},
+        "down": {"texture": "#clasp"}
+      }
+    }
+  ]
+}

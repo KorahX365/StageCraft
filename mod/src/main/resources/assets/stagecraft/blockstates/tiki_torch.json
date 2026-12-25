@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/tiki_torch"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/tiki_torch",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/tiki_torch",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/tiki_torch",
+      "y": 270
+    }
+  }
+}

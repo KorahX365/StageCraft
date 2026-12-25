@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/neon_sign"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/neon_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/neon_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/neon_sign",
+      "y": 270
+    }
+  }
+}

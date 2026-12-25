@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "base": "minecraft:block/deepslate_tiles",
+    "trim": "minecraft:block/iron_block",
+    "screen": "minecraft:block/light_blue_stained_glass",
+    "particle": "minecraft:block/deepslate_tiles"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 2],
+      "to": [15, 2.5, 14],
+      "faces": {"north":{"texture":"#base"},"east":{"texture":"#base"},"south":{"texture":"#base"},"west":{"texture":"#base"},"up":{"texture":"#trim"},"down":{"texture":"#base"}}
+    },
+    {
+      "from": [2.5, 2.5, 3],
+      "to": [13.5, 4, 13],
+      "faces": {"north":{"texture":"#base"},"east":{"texture":"#base"},"south":{"texture":"#base"},"west":{"texture":"#base"},"up":{"texture":"#base"}}
+    },
+    {
+      "from": [5.5, 0.7, 1.8],
+      "to": [10.5, 2.1, 2.2],
+      "faces": {"north":{"texture":"#screen"}}
+    }
+  ]
+}

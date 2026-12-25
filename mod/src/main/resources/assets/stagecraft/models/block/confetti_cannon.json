@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "base": "minecraft:block/deepslate_tiles",
+    "tube": "minecraft:block/iron_block",
+    "ring": "minecraft:block/magenta_concrete",
+    "particle": "minecraft:block/deepslate_tiles"
+  },
+  "elements": [
+    {"from": [2, 0, 2], "to": [14, 3, 14], "faces": {"north":{"texture":"#base"},"east":{"texture":"#base"},"south":{"texture":"#base"},"west":{"texture":"#base"},"up":{"texture":"#tube"},"down":{"texture":"#base"}}},
+    {"from": [5, 3, 5], "to": [11, 11, 11], "faces": {"north":{"texture":"#tube"},"east":{"texture":"#tube"},"south":{"texture":"#tube"},"west":{"texture":"#tube"},"up":{"texture":"#ring"}}},
+    {"from": [4.5, 9, 4.5], "to": [11.5, 10.5, 11.5], "faces": {"north":{"texture":"#ring"},"east":{"texture":"#ring"},"south":{"texture":"#ring"},"west":{"texture":"#ring"}}}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "base": "minecraft:block/deepslate_tiles",
+    "metal": "minecraft:block/iron_block",
+    "lens": "minecraft:block/sea_lantern",
+    "particle": "minecraft:block/deepslate_tiles"
+  },
+  "elements": [
+    {"from": [0, 0, 5], "to": [16, 3.5, 11], "faces": {"north":{"texture":"#base"},"east":{"texture":"#metal"},"south":{"texture":"#base"},"west":{"texture":"#metal"},"up":{"texture":"#base"},"down":{"texture":"#base"}}},
+    {"from": [0.8, 3.5, 5.6], "to": [4, 4.3, 10.4], "faces": {"north":{"texture":"#lens"},"east":{"texture":"#base"},"south":{"texture":"#lens"},"west":{"texture":"#base"},"up":{"texture":"#lens"}}},
+    {"from": [4.5, 3.5, 5.6], "to": [7.7, 4.3, 10.4], "faces": {"north":{"texture":"#lens"},"east":{"texture":"#base"},"south":{"texture":"#lens"},"west":{"texture":"#base"},"up":{"texture":"#lens"}}},
+    {"from": [8.3, 3.5, 5.6], "to": [11.5, 4.3, 10.4], "faces": {"north":{"texture":"#lens"},"east":{"texture":"#base"},"south":{"texture":"#lens"},"west":{"texture":"#base"},"up":{"texture":"#lens"}}},
+    {"from": [12, 3.5, 5.6], "to": [15.2, 4.3, 10.4], "faces": {"north":{"texture":"#lens"},"east":{"texture":"#base"},"south":{"texture":"#lens"},"west":{"texture":"#base"},"up":{"texture":"#lens"}}}
+  ]
+}

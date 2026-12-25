@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/stage_stairs"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/stage_stairs",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/stage_stairs",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/stage_stairs",
+      "y": 270
+    }
+  }
+}

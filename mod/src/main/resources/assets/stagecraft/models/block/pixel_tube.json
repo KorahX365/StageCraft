@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "base": "minecraft:block/black_concrete",
+    "clamp": "minecraft:block/iron_block",
+    "tube": "minecraft:block/white_stained_glass",
+    "particle": "minecraft:block/black_concrete"
+  },
+  "elements": [
+    {"from": [4, 0, 4], "to": [12, 1.5, 12], "faces": {"north":{"texture":"#base"},"east":{"texture":"#base"},"south":{"texture":"#base"},"west":{"texture":"#base"},"up":{"texture":"#base"},"down":{"texture":"#base"}}},
+    {"from": [6.5, 1.5, 6.5], "to": [9.5, 3, 9.5], "faces": {"north":{"texture":"#clamp"},"east":{"texture":"#clamp"},"south":{"texture":"#clamp"},"west":{"texture":"#clamp"},"up":{"texture":"#clamp"}}},
+    {"from": [7, 3, 7], "to": [9, 15, 9], "faces": {"north":{"texture":"#tube"},"east":{"texture":"#tube"},"south":{"texture":"#tube"},"west":{"texture":"#tube"}}},
+    {"from": [6.5, 15, 6.5], "to": [9.5, 16, 9.5], "faces": {"north":{"texture":"#base"},"east":{"texture":"#base"},"south":{"texture":"#base"},"west":{"texture":"#base"},"up":{"texture":"#base"},"down":{"texture":"#base"}}}
+  ]
+}

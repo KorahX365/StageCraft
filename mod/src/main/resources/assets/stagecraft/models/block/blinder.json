@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "frame": "minecraft:block/deepslate_tiles",
+    "metal": "minecraft:block/iron_block",
+    "pod": "minecraft:block/sea_lantern",
+    "particle": "minecraft:block/deepslate_tiles"
+  },
+  "elements": [
+    {"from": [1, 1, 6], "to": [15, 15, 12], "faces": {"north":{"texture":"#frame"},"east":{"texture":"#frame"},"south":{"texture":"#frame"},"west":{"texture":"#frame"},"up":{"texture":"#metal"},"down":{"texture":"#metal"}}},
+    {"from": [2.5, 9, 5.2], "to": [7, 13.5, 6.2], "faces": {"north":{"texture":"#pod"},"east":{"texture":"#metal"},"west":{"texture":"#metal"},"up":{"texture":"#metal"},"down":{"texture":"#metal"}}},
+    {"from": [9, 9, 5.2], "to": [13.5, 13.5, 6.2], "faces": {"north":{"texture":"#pod"},"east":{"texture":"#metal"},"west":{"texture":"#metal"},"up":{"texture":"#metal"},"down":{"texture":"#metal"}}},
+    {"from": [2.5, 2.5, 5.2], "to": [7, 7, 6.2], "faces": {"north":{"texture":"#pod"},"east":{"texture":"#metal"},"west":{"texture":"#metal"},"up":{"texture":"#metal"},"down":{"texture":"#metal"}}},
+    {"from": [9, 2.5, 5.2], "to": [13.5, 7, 6.2], "faces": {"north":{"texture":"#pod"},"east":{"texture":"#metal"},"west":{"texture":"#metal"},"up":{"texture":"#metal"},"down":{"texture":"#metal"}}}
+  ]
+}

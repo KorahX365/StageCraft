@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/stage_camera"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/stage_camera",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/stage_camera",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/stage_camera",
+      "y": 270
+    }
+  }
+}

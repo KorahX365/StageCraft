@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE FixtureDefinition>
+<FixtureDefinition xmlns="http://www.qlcplus.org/FixtureDefinition">
+ <Creator>
+  <Name>Q Light Controller Plus</Name>
+  <Version>4.13.1</Version>
+  <Author>TmrwCraft</Author>
+ </Creator>
+ <Manufacturer>TmrwCraft</Manufacturer>
+ <Model>Laser Projector 8ch</Model>
+ <Type>Laser</Type>
+ <Channel Name="Pan" Preset="PositionPan"/>
+ <Channel Name="Tilt" Preset="PositionTilt"/>
+ <Channel Name="Fan Spread">
+  <Group Byte="0">Effect</Group>
+  <Capability Min="0" Max="255">Fan Angle</Capability>
+ </Channel>
+ <Channel Name="Beam Count">
+  <Group Byte="0">Beam</Group>
+  <Capability Min="0" Max="63">5 Beams</Capability>
+  <Capability Min="64" Max="127">7 Beams</Capability>
+  <Capability Min="128" Max="191">9 Beams</Capability>
+  <Capability Min="192" Max="255">13 Beams</Capability>
+ </Channel>
+ <Channel Name="Dimmer" Preset="IntensityMasterDimmer"/>
+ <Channel Name="Red" Preset="IntensityRed"/>
+ <Channel Name="Green" Preset="IntensityGreen"/>
+ <Channel Name="Blue" Preset="IntensityBlue"/>
+ <Mode Name="8 Channel">
+  <Channel Number="0">Pan</Channel>
+  <Channel Number="1">Tilt</Channel>
+  <Channel Number="2">Fan Spread</Channel>
+  <Channel Number="3">Beam Count</Channel>
+  <Channel Number="4">Dimmer</Channel>
+  <Channel Number="5">Red</Channel>
+  <Channel Number="6">Green</Channel>
+  <Channel Number="7">Blue</Channel>
+ </Mode>
+</FixtureDefinition>

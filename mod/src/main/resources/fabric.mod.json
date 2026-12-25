@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "stagecraft",
+  "version": "${version}",
+  "name": "StageCraft",
+  "description": "Live music festival & stage production mod for Fabric: 40+ DMX/Art-Net fixtures (UDP 6454), HD LED video walls (UDP 6455 / Resolume), pyro, built-in standalone FX desk, crowd wearables, and FOH crew roles.",
+  "authors": [
+    "KorahX"
+  ],
+  "contact": {
+    "homepage": "https://mods.korahx.com/stagecraft/",
+    "sources": "https://github.com/KorahX365/StageCraft",
+    "issues": "https://github.com/KorahX365/StageCraft/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/stagecraft/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.tmrwcraft.TmrwCraftMod"
+    ],
+    "client": [
+      "com.tmrwcraft.TmrwCraftClientMod"
+    ]
+  },
+  "mixins": [
+    "stagecraft.client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

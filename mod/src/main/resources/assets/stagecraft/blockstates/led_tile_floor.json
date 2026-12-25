@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/led_tile_floor"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/led_tile_floor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/led_tile_floor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/led_tile_floor",
+      "y": 270
+    }
+  }
+}

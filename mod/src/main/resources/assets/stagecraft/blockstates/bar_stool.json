@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/bar_stool"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/bar_stool",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/bar_stool",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/bar_stool",
+      "y": 270
+    }
+  }
+}

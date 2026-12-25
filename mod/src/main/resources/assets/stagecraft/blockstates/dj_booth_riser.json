@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/dj_booth_riser"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/dj_booth_riser",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/dj_booth_riser",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/dj_booth_riser",
+      "y": 270
+    }
+  }
+}

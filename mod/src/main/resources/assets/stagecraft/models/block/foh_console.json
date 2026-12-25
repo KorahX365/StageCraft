@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "body": "minecraft:block/black_concrete",
+    "screen": "minecraft:block/cyan_stained_glass",
+    "panel": "minecraft:block/gray_concrete",
+    "fader": "minecraft:block/iron_block",
+    "particle": "minecraft:block/black_concrete"
+  },
+  "elements": [
+    {"from": [0, 0, 1], "to": [16, 4, 15], "faces": {"north":{"texture":"#body"},"east":{"texture":"#body"},"south":{"texture":"#body"},"west":{"texture":"#body"},"up":{"texture":"#panel"},"down":{"texture":"#body"}}},
+    {"from": [1, 4, 3], "to": [15, 5, 13], "faces": {"north":{"texture":"#fader"},"east":{"texture":"#fader"},"south":{"texture":"#fader"},"west":{"texture":"#fader"},"up":{"texture":"#panel"}}},
+    {"from": [1.5, 5, 2], "to": [7.5, 9, 4], "faces": {"north":{"texture":"#body"},"east":{"texture":"#body"},"south":{"texture":"#screen"},"west":{"texture":"#body"},"up":{"texture":"#body"}}},
+    {"from": [8.5, 5, 2], "to": [14.5, 9, 4], "faces": {"north":{"texture":"#body"},"east":{"texture":"#body"},"south":{"texture":"#screen"},"west":{"texture":"#body"},"up":{"texture":"#body"}}}
+  ]
+}

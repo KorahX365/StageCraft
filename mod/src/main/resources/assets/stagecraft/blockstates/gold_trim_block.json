@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/gold_trim_block"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/gold_trim_block",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/gold_trim_block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/gold_trim_block",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/crowd_barrier"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/crowd_barrier",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/crowd_barrier",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/crowd_barrier",
+      "y": 270
+    }
+  }
+}

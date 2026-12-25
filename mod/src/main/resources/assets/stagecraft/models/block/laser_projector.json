@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "base": "minecraft:block/deepslate_tiles",
+    "fins": "minecraft:block/gray_concrete",
+    "lens": "minecraft:block/emerald_block",
+    "particle": "minecraft:block/deepslate_tiles"
+  },
+  "elements": [
+    {"from": [2, 0, 2], "to": [14, 5, 14], "faces": {"north":{"texture":"#base"},"east":{"texture":"#fins"},"south":{"texture":"#base"},"west":{"texture":"#fins"},"up":{"texture":"#base"},"down":{"texture":"#base"}}},
+    {"from": [4, 5, 4], "to": [12, 7, 12], "faces": {"north":{"texture":"#fins"},"east":{"texture":"#fins"},"south":{"texture":"#fins"},"west":{"texture":"#fins"},"up":{"texture":"#base"}}},
+    {"from": [5, 7, 7], "to": [11, 7.6, 9], "faces": {"north":{"texture":"#lens"},"east":{"texture":"#lens"},"south":{"texture":"#lens"},"west":{"texture":"#lens"},"up":{"texture":"#lens"}}}
+  ]
+}

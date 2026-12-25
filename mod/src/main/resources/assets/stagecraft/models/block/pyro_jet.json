@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "base": "minecraft:block/deepslate_tiles",
+    "steel": "minecraft:block/iron_block",
+    "nozzle": "minecraft:block/gold_block",
+    "particle": "minecraft:block/deepslate_tiles"
+  },
+  "elements": [
+    {"from": [2, 0, 2], "to": [14, 3, 14], "faces": {"north":{"texture":"#base"},"east":{"texture":"#base"},"south":{"texture":"#base"},"west":{"texture":"#base"},"up":{"texture":"#steel"},"down":{"texture":"#base"}}},
+    {"from": [4, 3, 4], "to": [12, 6, 12], "faces": {"north":{"texture":"#steel"},"east":{"texture":"#steel"},"south":{"texture":"#steel"},"west":{"texture":"#steel"},"up":{"texture":"#base"}}},
+    {"from": [6, 6, 6], "to": [10, 10, 10], "faces": {"north":{"texture":"#nozzle"},"east":{"texture":"#nozzle"},"south":{"texture":"#nozzle"},"west":{"texture":"#nozzle"},"up":{"texture":"#nozzle"}}}
+  ]
+}

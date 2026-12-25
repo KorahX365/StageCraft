@@ -1,0 +1,107 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "body": "block/emerald_block",
+    "chute": "block/iron_block",
+    "base": "block/black_concrete",
+    "particle": "block/emerald_block"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        3,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#base"
+        },
+        "south": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "down": {
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        3,
+        3
+      ],
+      "to": [
+        13,
+        10,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body"
+        },
+        "south": {
+          "texture": "#body"
+        },
+        "east": {
+          "texture": "#body"
+        },
+        "west": {
+          "texture": "#body"
+        },
+        "up": {
+          "texture": "#body"
+        },
+        "down": {
+          "texture": "#body"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        10,
+        4
+      ],
+      "to": [
+        12,
+        15,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chute"
+        },
+        "south": {
+          "texture": "#chute"
+        },
+        "east": {
+          "texture": "#chute"
+        },
+        "west": {
+          "texture": "#chute"
+        },
+        "up": {
+          "texture": "#chute"
+        },
+        "down": {
+          "texture": "#chute"
+        }
+      }
+    }
+  ]
+}

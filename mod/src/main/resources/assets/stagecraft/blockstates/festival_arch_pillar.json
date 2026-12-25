@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/festival_arch_pillar"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/festival_arch_pillar",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/festival_arch_pillar",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/festival_arch_pillar",
+      "y": 270
+    }
+  }
+}

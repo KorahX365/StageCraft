@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "frame": "minecraft:block/black_concrete",
+    "back": "minecraft:block/deepslate_tiles",
+    "particle": "minecraft:block/black_concrete"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 1],
+      "to": [16, 16, 15],
+      "faces": {
+        "north": {"texture": "#frame"},
+        "east": {"texture": "#back"},
+        "south": {"texture": "#back"},
+        "west": {"texture": "#back"},
+        "up": {"texture": "#back"},
+        "down": {"texture": "#back"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "c": "minecraft:block/black_concrete",
+    "g": "minecraft:block/chiseled_tuff",
+    "particle": "minecraft:block/black_concrete"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        2
+      ],
+      "to": [
+        15,
+        9,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#g"
+        },
+        "south": {
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#g"
+        },
+        "down": {
+          "texture": "#c"
+        }
+      }
+    }
+  ]
+}

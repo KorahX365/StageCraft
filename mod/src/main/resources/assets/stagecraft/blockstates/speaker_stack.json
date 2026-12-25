@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/speaker_stack"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/speaker_stack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/speaker_stack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/speaker_stack",
+      "y": 270
+    }
+  }
+}

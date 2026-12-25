@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "banner=false": { "model": "stagecraft:block/led_screen" },
+    "banner=true": { "model": "stagecraft:block/led_screen" }
+  }
+}

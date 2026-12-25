@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "stagecraft:block/cable_ramp"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/cable_ramp",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/cable_ramp",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/cable_ramp",
+      "y": 270
+    }
+  }
+}
