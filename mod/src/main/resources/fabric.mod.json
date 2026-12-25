@@ -12,7 +12,7 @@
     "sources": "https://github.com/KorahX365/StageCraft",
     "issues": "https://github.com/KorahX365/StageCraft/issues"
   },
-  "license": "MIT",
+  "license": "CC-BY-NC-4.0",
   "icon": "assets/stagecraft/icon.png",
   "environment": "*",
   "entrypoints": {
