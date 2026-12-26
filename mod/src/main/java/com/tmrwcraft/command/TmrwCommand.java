@@ -266,7 +266,11 @@ public final class TmrwCommand {
 						.requires(TmrwRoles.rolePredicate(TmrwRoles.Role.ARTIST, TmrwRoles.Role.DJ, TmrwRoles.Role.AUDIO, TmrwRoles.Role.LIGHTING))
 						.then(Commands.literal("play")
 								.then(Commands.argument("track", StringArgumentType.greedyString())
+//? if >=26.4 {
+										/*.suggests(((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion) (srv, ctx, builder) -> suggestTracks(builder)).toBrigadier())
+*///?} else {
 										.suggests((ctx, builder) -> suggestTracks(builder))
+//?}
 										.executes(ctx -> {
 											String track = StringArgumentType.getString(ctx, "track").replace("\"", "");
 											boolean isRandom = track.equalsIgnoreCase("random") || track.equalsIgnoreCase("shuffle") || track.equalsIgnoreCase("mix");
