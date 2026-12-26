@@ -107,7 +107,7 @@ public final class TmrwCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("autodj")
-				.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.DJ, TmrwRoles.Role.AUDIO, TmrwRoles.Role.LIGHTING))
+				.requires(TmrwRoles.rolePredicate(TmrwRoles.Role.DJ, TmrwRoles.Role.AUDIO, TmrwRoles.Role.LIGHTING))
 				.then(Commands.literal("stop")
 						.executes(ctx -> {
 							postConsoleStateAsync("{\"autodj\":false}");
@@ -151,7 +151,7 @@ public final class TmrwCommand {
 
 		var root = Commands.literal("stagecraft")
 				.then(Commands.literal("fx")
-						.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.LIGHTING, TmrwRoles.Role.PYRO, TmrwRoles.Role.DJ))
+						.requires(TmrwRoles.rolePredicate(TmrwRoles.Role.LIGHTING, TmrwRoles.Role.PYRO, TmrwRoles.Role.DJ))
 						.then(Commands.literal("wave").executes(ctx -> {
 							StandaloneShowEngine.setMode(StandaloneShowEngine.Mode.WAVE);
 							ctx.getSource().sendSuccess(() -> Component.literal("§b[StageCraft FX] §fMode: §eWAVE"), true);
@@ -207,7 +207,7 @@ public final class TmrwCommand {
 											return 1;
 										}))))
 				.then(Commands.literal("stats")
-						.requires(TmrwRoles::hasOp)
+						.requires(TmrwRoles.opPredicate())
 						.then(Commands.literal("on").executes(ctx -> {
 							com.tmrwcraft.telemetry.StageCraftTelemetry.setEnabled(true);
 							ctx.getSource().sendSuccess(() -> Component.literal("§a[StageCraft] §fAnonymous telemetry enabled."), true);
@@ -224,7 +224,7 @@ public final class TmrwCommand {
 							return 1;
 						}))
 				.then(Commands.literal("artnet")
-						.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.LIGHTING, TmrwRoles.Role.AUDIO))
+						.requires(TmrwRoles.rolePredicate(TmrwRoles.Role.LIGHTING, TmrwRoles.Role.AUDIO))
 						.then(Commands.literal("status")
 								.executes(ctx -> {
 									String status = TmrwCraftMod.getDmxManager().getArtNetStatus();
@@ -232,7 +232,7 @@ public final class TmrwCommand {
 									return 1;
 								})))
 				.then(Commands.literal("role")
-						.requires(src -> TmrwRoles.hasOp(src) || TmrwRoles.canControl(src, TmrwRoles.Role.FOH))
+						.requires(TmrwRoles.rolePredicate(TmrwRoles.Role.FOH))
 						.then(Commands.literal("set")
 								.then(Commands.argument("player", EntityArgument.player())
 										.then(Commands.argument("role", StringArgumentType.word())
@@ -263,7 +263,7 @@ public final class TmrwCommand {
 									return 1;
 								})))
 				.then(Commands.literal("show")
-						.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.ARTIST, TmrwRoles.Role.DJ, TmrwRoles.Role.AUDIO, TmrwRoles.Role.LIGHTING))
+						.requires(TmrwRoles.rolePredicate(TmrwRoles.Role.ARTIST, TmrwRoles.Role.DJ, TmrwRoles.Role.AUDIO, TmrwRoles.Role.LIGHTING))
 						.then(Commands.literal("play")
 								.then(Commands.argument("track", StringArgumentType.greedyString())
 										.suggests((ctx, builder) -> suggestTracks(builder))
@@ -289,7 +289,7 @@ public final class TmrwCommand {
 									return 1;
 								})))
 				.then(Commands.literal("stage")
-						.requires(TmrwRoles::hasOp)
+						.requires(TmrwRoles.opPredicate())
 						.then(Commands.literal("build")
 								.executes(ctx -> {
 									BlockPos origin = BlockPos.containing(ctx.getSource().getPosition()).offset(0, 0, 6);
@@ -320,7 +320,7 @@ public final class TmrwCommand {
 									return cleared ? 1 : 0;
 								})))
 				.then(Commands.literal("vip")
-						.requires(TmrwRoles::hasOp)
+						.requires(TmrwRoles.opPredicate())
 						.then(Commands.literal("dancers")
 								.then(Commands.literal("spawn")
 										.executes(ctx -> {
@@ -341,14 +341,14 @@ public final class TmrwCommand {
 											return n;
 										}))))
 				.then(Commands.literal("sky")
-						.requires(TmrwRoles::hasOp)
+						.requires(TmrwRoles.opPredicate())
 						.then(Commands.literal("auto").executes(ctx -> { VipDancerManager.setSkyMode("auto"); ctx.getSource().sendSuccess(() -> Component.literal("§d[Sky] §fModo festival nocturno + rayos dramáticos."), true); return 1; }))
 						.then(Commands.literal("night").executes(ctx -> { VipDancerManager.setSkyMode("night"); ctx.getSource().sendSuccess(() -> Component.literal("§d[Sky] §fNoche fija."), true); return 1; }))
 						.then(Commands.literal("sunset").executes(ctx -> { VipDancerManager.setSkyMode("sunset"); ctx.getSource().sendSuccess(() -> Component.literal("§d[Sky] §fAtardecer dorado."), true); return 1; }))
 						.then(Commands.literal("storm").executes(ctx -> { VipDancerManager.setSkyMode("storm"); ctx.getSource().sendSuccess(() -> Component.literal("§d[Sky] §fTormenta eléctrica de festival."), true); return 1; }))
 						.then(Commands.literal("off").executes(ctx -> { VipDancerManager.setSkyMode("off"); ctx.getSource().sendSuccess(() -> Component.literal("§e[Sky] §fControl de cielo desactivado."), true); return 1; })))
 				.then(Commands.literal("dmx")
-						.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.LIGHTING, TmrwRoles.Role.PYRO))
+						.requires(TmrwRoles.rolePredicate(TmrwRoles.Role.LIGHTING, TmrwRoles.Role.PYRO))
 						.then(Commands.literal("set")
 								.then(Commands.argument("universe", IntegerArgumentType.integer(0, 32767))
 										.then(Commands.argument("channel", IntegerArgumentType.integer(1, 512))

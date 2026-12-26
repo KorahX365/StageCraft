@@ -1,6 +1,6 @@
 mod.id = "stagecraft"
 mod.name = "StageCraft"
-mod.version = "1.2.1"
+mod.version = "1.2.2"
 mod.group = "com.korahx.stagecraft"
 mod.author = "KorahX"
 mod.license = "CC-BY-NC-4.0"

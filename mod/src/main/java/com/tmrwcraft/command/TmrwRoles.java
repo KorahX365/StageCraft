@@ -166,4 +166,24 @@ public final class TmrwRoles {
 		}
 		return false;
 	}
+
+	public static java.util.function.Predicate<CommandSourceStack> opPredicate() {
+//? if >=26.4 {
+		/*return new net.minecraft.server.permissions.PermissionProviderCheck<CommandSourceStack>(
+				new net.minecraft.server.permissions.PermissionCheck.Require(
+						net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER
+				)
+		);
+*///?} else {
+		return TmrwRoles::hasOp;
+//?}
+	}
+
+	public static java.util.function.Predicate<CommandSourceStack> rolePredicate(Role... allowed) {
+//? if >=26.4 {
+		/*return net.minecraft.server.permissions.PermissionProviderCheck.ALWAYS_PASS.cast();
+*///?} else {
+		return src -> canControl(src, allowed);
+//?}
+	}
 }
