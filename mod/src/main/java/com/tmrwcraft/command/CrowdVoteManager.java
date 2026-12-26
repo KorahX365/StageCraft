@@ -3,16 +3,16 @@ package com.tmrwcraft.command;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.decoration.Brightness;
-import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.util.Brightness;
+import net.minecraft.world.entity.Display;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.AffineTransformation;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.chat.Component;
+import com.mojang.math.Transformation;
+import net.minecraft.core.BlockPos;
 import org.joml.Vector3f;
 
 import java.net.URI;
@@ -57,7 +57,7 @@ public final class CrowdVoteManager {
 		return votingActive;
 	}
 
-	public static boolean handleChatVote(ServerPlayerEntity player, String rawMsg) {
+	public static boolean handleChatVote(ServerPlayer player, String rawMsg) {
 		if (!votingActive || rawMsg == null) {
 			return false;
 		}
@@ -69,9 +69,13 @@ public final class CrowdVoteManager {
 		if (choice < 1 || choice > options.size()) {
 			return false;
 		}
-		VOTES.put(player.getUuid(), choice);
+		VOTES.put(player.getUUID(), choice);
 		TrackOption opt = options.get(choice - 1);
-		player.sendMessage(Text.literal("§a✔ Votaste por §e[" + choice + "] " + opt.display()), true);
+//? if >=26.1 {
+		/*player.sendOverlayMessage(Component.literal("§a✔ Votaste por §e[" + choice + "] " + opt.display()));
+*///?} else {
+		player.displayClientMessage(Component.literal("§a✔ Votaste por §e[" + choice + "] " + opt.display()), true);
+//?}
 		return true;
 	}
 
@@ -97,7 +101,7 @@ public final class CrowdVoteManager {
 		if (tickCounter % 100 == 0) {
 			despawnHologram(server);
 		}
-		if (server.getPlayerManager().getCurrentPlayerCount() == 0 || TmrwRoles.hasOnlineDj(server)) {
+		if (server.getPlayerList().getPlayerCount() == 0 || TmrwRoles.hasOnlineDj(server)) {
 			return;
 		}
 		if (System.currentTimeMillis() - lastConsoleFailMs < 30_000L) {
@@ -173,13 +177,13 @@ public final class CrowdVoteManager {
 		spawnHologram(server);
 		updateHologramText(server);
 
-		server.getPlayerManager().broadcast(
-				Text.literal("§d§l[VOTACIÓN PÚBLICO] §f¡No hay DJ conectado! Escribe §e1§f, §e2§f o §e3§f en el chat para elegir la siguiente canción:"),
+		server.getPlayerList().broadcastSystemMessage(
+				Component.literal("§d§l[VOTACIÓN PÚBLICO] §f¡No hay DJ conectado! Escribe §e1§f, §e2§f o §e3§f en el chat para elegir la siguiente canción:"),
 				false
 		);
 		for (int i = 0; i < options.size(); i++) {
-			server.getPlayerManager().broadcast(
-					Text.literal("  §e[" + (i + 1) + "] §f" + options.get(i).display()),
+			server.getPlayerList().broadcastSystemMessage(
+					Component.literal("  §e[" + (i + 1) + "] §f" + options.get(i).display()),
 					false
 			);
 		}
@@ -187,27 +191,27 @@ public final class CrowdVoteManager {
 
 	private static void spawnHologram(MinecraftServer server) {
 		despawnHologram(server);
-		ServerWorld world = server.getOverworld();
+		ServerLevel world = server.overworld();
 		if (world == null) return;
 		BlockPos origin = StageBuilder.getLastStageOrigin(world);
-		DisplayEntity.TextDisplayEntity holo = new DisplayEntity.TextDisplayEntity(EntityType.TEXT_DISPLAY, world);
-		holo.refreshPositionAndAngles(origin.getX() + 0.5, origin.getY() + 10.5, origin.getZ() - 18.0, 0.0f, 0.0f);
-		holo.setBillboardMode(DisplayEntity.BillboardMode.CENTER);
+		Display.TextDisplay holo = new Display.TextDisplay(EntityType.TEXT_DISPLAY, world);
+		holo.setPos(origin.getX() + 0.5, origin.getY() + 10.5, origin.getZ() - 18.0);
+		holo.setBillboardConstraints(Display.BillboardConstraints.CENTER);
 		holo.setLineWidth(520);
-		holo.setBackground(0xE80A0A1E);
-		holo.setBrightness(Brightness.FULL);
+		holo.setBackgroundColor(0xE80A0A1E);
+		holo.setBrightnessOverride(Brightness.FULL_BRIGHT);
 		holo.setTextOpacity((byte) 255);
-		holo.addCommandTag("tmrw_vote_holo");
-		holo.setTransformation(new AffineTransformation(null, null, new Vector3f(2.6f, 2.6f, 2.6f), null));
-		world.spawnEntity(holo);
-		hologramUuid = holo.getUuid();
+		holo.addTag("tmrw_vote_holo");
+		holo.setTransformation(new Transformation(null, null, new Vector3f(2.6f, 2.6f, 2.6f), null));
+		world.addFreshEntity(holo);
+		hologramUuid = holo.getUUID();
 	}
 
 	private static void updateHologramText(MinecraftServer server) {
 		if (hologramUuid == null) return;
-		ServerWorld world = server.getOverworld();
+		ServerLevel world = server.overworld();
 		if (world == null) return;
-		if (!(world.getEntity(hologramUuid) instanceof DisplayEntity.TextDisplayEntity holo)) return;
+		if (!(world.getEntity(hologramUuid) instanceof Display.TextDisplay holo)) return;
 
 		int[] counts = new int[options.size()];
 		int total = 0;
@@ -230,7 +234,7 @@ public final class CrowdVoteManager {
 					.append(counts[i]).append(counts[i] == 1 ? " voto" : " votos").append(")\n");
 		}
 		sb.append("\n§bEscribe §e1§b, §e2§b o §e3§b en el chat");
-		holo.setText(Text.literal(sb.toString()));
+		holo.setText(Component.literal(sb.toString()));
 	}
 
 	private static void finishVote(MinecraftServer server) {
@@ -257,8 +261,8 @@ public final class CrowdVoteManager {
 		TrackOption winner = options.get(winIdx);
 		int winVotes = counts[winIdx];
 
-		server.getPlayerManager().broadcast(
-				Text.literal("§d§l[VOTACIÓN CERRADA] §f¡Siguiente canción: §e" + winner.display() + " §7(" + winVotes + " votos)!"),
+		server.getPlayerList().broadcastSystemMessage(
+				Component.literal("§d§l[VOTACIÓN CERRADA] §f¡Siguiente canción: §e" + winner.display() + " §7(" + winVotes + " votos)!"),
 				false
 		);
 
@@ -283,25 +287,25 @@ public final class CrowdVoteManager {
 		votingActive = false;
 		despawnHologram(server);
 		if (reasonMsg != null && server != null) {
-			server.getPlayerManager().broadcast(Text.literal(reasonMsg), false);
+			server.getPlayerList().broadcastSystemMessage(Component.literal(reasonMsg), false);
 		}
 	}
 
 	public static void despawnHologram(MinecraftServer server) {
 		if (server == null) return;
-		ServerWorld world = server.getOverworld();
+		ServerLevel world = server.overworld();
 		if (world != null) {
 			if (hologramUuid != null && world.getEntity(hologramUuid) != null) {
 				world.getEntity(hologramUuid).discard();
 			}
 			BlockPos origin = StageBuilder.getLastStageOrigin(world);
 			List<Entity> stale = new ArrayList<>();
-			for (Entity e : world.iterateEntities()) {
-				if (e instanceof DisplayEntity.TextDisplayEntity td) {
+			for (Entity e : world.getAllEntities()) {
+				if (e instanceof Display.TextDisplay td) {
 					String txt = td.getText() != null ? td.getText().getString() : "";
-					if (td.getCommandTags().contains("tmrw_vote_holo")
+					if (td.getTags().contains("tmrw_vote_holo")
 							|| txt.contains("VOTA LA SIGUIENTE")
-							|| td.squaredDistanceTo(origin.getX() + 0.5, origin.getY() + 10.5, origin.getZ() - 18.0) < 400.0) {
+							|| td.distanceToSqr(origin.getX() + 0.5, origin.getY() + 10.5, origin.getZ() - 18.0) < 400.0) {
 						stale.add(td);
 					}
 				}

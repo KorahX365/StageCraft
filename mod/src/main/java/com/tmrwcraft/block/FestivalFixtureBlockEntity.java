@@ -1,8 +1,8 @@
 package com.tmrwcraft.block;
 
 import com.tmrwcraft.registry.TmrwBlocks;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
 
 /**
  * BlockEntity for all 20 {@link FestivalFixtureBlock} types (6 DMX channels each).
@@ -28,7 +28,7 @@ public class FestivalFixtureBlockEntity extends DmxFixtureBlockEntity {
 	}
 
 	public FestivalFixtureType getFixtureType() {
-		if (getCachedState().getBlock() instanceof FestivalFixtureBlock fb) {
+		if (getBlockState().getBlock() instanceof FestivalFixtureBlock fb) {
 			return fb.getFixtureType();
 		}
 		return FestivalFixtureType.STROBE_BAR;

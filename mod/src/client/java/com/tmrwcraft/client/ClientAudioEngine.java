@@ -2,10 +2,10 @@ package com.tmrwcraft.client;
 
 import com.tmrwcraft.TmrwCraftMod;
 import com.tmrwcraft.sync.MasterClock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
@@ -29,7 +29,7 @@ public final class ClientAudioEngine {
 	private volatile String currentUrl = "";
 	private volatile long anchorSongMs = 0L;
 	private volatile long anchorServerMs = 0L;
-	private volatile BlockPos stageOrigin = BlockPos.ORIGIN;
+	private volatile BlockPos stageOrigin = BlockPos.ZERO;
 	private volatile Deck primaryDeck;
 	private volatile Deck fadingDeck;
 
@@ -61,7 +61,7 @@ public final class ClientAudioEngine {
 	}
 
 	public synchronized void applySync(boolean shouldPlay, String audioUrl, long songTimeMs, long serverClockMs, BlockPos origin) {
-		this.stageOrigin = origin != null ? origin : BlockPos.ORIGIN;
+		this.stageOrigin = origin != null ? origin : BlockPos.ZERO;
 		if (!shouldPlay || audioUrl == null || audioUrl.isEmpty()) {
 			stop();
 			return;
@@ -188,13 +188,13 @@ public final class ClientAudioEngine {
 			return;
 		}
 		FloatControl gain = (FloatControl) line.getControl(FloatControl.Type.MASTER_GAIN);
-		MinecraftClient mc = MinecraftClient.getInstance();
+		Minecraft mc = Minecraft.getInstance();
 		float vol = 1.0f;
 		if (mc.options != null) {
-			vol = mc.options.getSoundVolume(SoundCategory.MASTER) * mc.options.getSoundVolume(SoundCategory.MUSIC);
+			vol = mc.options.getSoundSourceVolume(SoundSource.MASTER) * mc.options.getSoundSourceVolume(SoundSource.MUSIC);
 		}
-		if (mc.player != null && !stageOrigin.equals(BlockPos.ORIGIN)) {
-			double dist = mc.player.getPos().distanceTo(Vec3d.ofCenter(stageOrigin));
+		if (mc.player != null && !stageOrigin.equals(BlockPos.ZERO)) {
+			double dist = mc.player.position().distanceTo(Vec3.atCenterOf(stageOrigin));
 			float atten = dist <= 45.0 ? 1.0f : (float) Math.max(0.08, 1.0 - (dist - 45.0) / 135.0);
 			vol *= atten;
 		}

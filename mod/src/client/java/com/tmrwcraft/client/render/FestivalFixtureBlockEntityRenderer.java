@@ -6,36 +6,64 @@ import com.tmrwcraft.block.FestivalFixtureType;
 import com.tmrwcraft.client.TmrwQualityConfig;
 import com.tmrwcraft.dmx.DmxUniverse;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if <1.21.9 {
+import net.minecraft.client.renderer.MultiBufferSource;
+//?}
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.phys.BlockHitResult;
+import com.mojang.math.Axis;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 
 /**
  * Unified high-FPS renderer for all 20 real-world festival fixture types.
  * DMX (6ch): Dimmer, R, G, B, Effect/Rate, Angle/Mode.
  */
+//? if >=1.21.9 {
+/*public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<FestivalFixtureBlockEntity, FixtureRenderUtils.CompatRenderState<FestivalFixtureBlockEntity>> {
+*///?} else {
 public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<FestivalFixtureBlockEntity> {
-	public FestivalFixtureBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
+//?}
+	public FestivalFixtureBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
+	}
+
+//? if >=1.21.9 {
+	/*@Override
+	public FixtureRenderUtils.CompatRenderState<FestivalFixtureBlockEntity> createRenderState() {
+		return new FixtureRenderUtils.CompatRenderState<>();
 	}
 
 	@Override
-	public void render(
+	public void extractRenderState(FestivalFixtureBlockEntity be, FixtureRenderUtils.CompatRenderState<FestivalFixtureBlockEntity> state, float tickDelta, net.minecraft.world.phys.Vec3 cam, net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay crumbling) {
+		state.be = be;
+		state.tickDelta = tickDelta;
+	}
+
+	@Override
+	public void submit(FixtureRenderUtils.CompatRenderState<FestivalFixtureBlockEntity> state, PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector collector, net.minecraft.client.renderer.state.CameraRenderState camera) {
+		FixtureRenderUtils.submitCompat(state, matrices, collector, this::renderCompat);
+	}
+*///?} else {
+	@Override
+	public void render(FestivalFixtureBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+		renderCompat(entity, tickDelta, matrices, vertexConsumers::getBuffer, light, overlay);
+	}
+//?}
+
+	private void renderCompat(
 			FestivalFixtureBlockEntity entity,
 			float tickDelta,
-			MatrixStack matrices,
-			VertexConsumerProvider vertexConsumers,
+			PoseStack matrices,
+			FixtureRenderUtils.CompatBufferSource vertexConsumers,
 			int light,
 			int overlay
 	) {
@@ -59,7 +87,7 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 
 		FestivalFixtureType type = entity.getFixtureType();
 		double nowSec = TmrwCraftClientMod.getDmxManager().getClock().nowMs() / 1000.0;
-		World world = entity.getWorld();
+		Level world = entity.getLevel();
 
 		switch (type.getCategory()) {
 			case STROBE_BAR -> {
@@ -71,58 +99,58 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 			}
 			case RING_HALO -> {
 				VertexConsumer vc = vertexConsumers.getBuffer(FixtureRenderUtils.BEAM_RENDER_LAYER);
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) (nowSec * (40.0 + fx * 180.0))));
-				Matrix4f m = matrices.peek().getPositionMatrix();
+				FixtureRenderUtils.mulPose(matrices, Axis.YP.rotationDegrees((float) (nowSec * (40.0 + fx * 180.0))));
+				Matrix4f m = matrices.last().pose();
 				int segs = 12;
 				for (int i = 0; i < segs; i++) {
 					double a0 = (i * Math.PI * 2.0) / segs;
 					double a1 = ((i + 1) * Math.PI * 2.0) / segs;
 					float segAlpha = ((i + (int) (nowSec * 8)) % 3 == 0 ? 0.85f : 0.25f) * dim;
-					vc.vertex(m, (float) Math.cos(a0) * 0.35f, 0.0f, (float) Math.sin(a0) * 0.35f).color(r, g, b, segAlpha);
-					vc.vertex(m, (float) Math.cos(a0) * 0.52f, 0.0f, (float) Math.sin(a0) * 0.52f).color(r, g, b, segAlpha);
-					vc.vertex(m, (float) Math.cos(a1) * 0.52f, 0.0f, (float) Math.sin(a1) * 0.52f).color(r, g, b, segAlpha);
-					vc.vertex(m, (float) Math.cos(a1) * 0.35f, 0.0f, (float) Math.sin(a1) * 0.35f).color(r, g, b, segAlpha);
+					FixtureRenderUtils.v(vc, m, (float) Math.cos(a0) * 0.35f, 0.0f, (float) Math.sin(a0) * 0.35f, r, g, b, segAlpha);
+					FixtureRenderUtils.v(vc, m, (float) Math.cos(a0) * 0.52f, 0.0f, (float) Math.sin(a0) * 0.52f, r, g, b, segAlpha);
+					FixtureRenderUtils.v(vc, m, (float) Math.cos(a1) * 0.52f, 0.0f, (float) Math.sin(a1) * 0.52f, r, g, b, segAlpha);
+					FixtureRenderUtils.v(vc, m, (float) Math.cos(a1) * 0.35f, 0.0f, (float) Math.sin(a1) * 0.35f, r, g, b, segAlpha);
 				}
-				matrices.pop();
+				matrices.popPose();
 			}
 			case WASH_CONE -> {
 				float tiltDeg = (angleNorm - 0.5f) * 90.0f;
-				Vec3d dir = FixtureRenderUtils.directionFromPanTilt(0.0f, tiltDeg);
-				Vec3d origin = Vec3d.of(entity.getPos()).add(0.5, 0.5, 0.5);
-				BlockHitResult hit = FixtureRenderUtils.raycastSurface(world, entity.getPos(), origin, dir, 22.0f);
-				float len = hit != null ? Math.max(0.8f, (float) hit.getPos().distanceTo(origin)) : 18.0f;
+				Vec3 dir = FixtureRenderUtils.directionFromPanTilt(0.0f, tiltDeg);
+				Vec3 origin = Vec3.atLowerCornerOf(entity.getBlockPos()).add(0.5, 0.5, 0.5);
+				BlockHitResult hit = FixtureRenderUtils.raycastSurface(world, entity.getBlockPos(), origin, dir, 22.0f);
+				float len = hit != null ? Math.max(0.8f, (float) hit.getLocation().distanceTo(origin)) : 18.0f;
 				float endRad = 0.28f + len * 0.12f;
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tiltDeg));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(tiltDeg));
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.75f, len, 0.22f, endRad, 12);
-				matrices.pop();
+				matrices.popPose();
 				if (hit != null) {
 					FixtureRenderUtils.renderProjectedBeamFootprint(
-							matrices, vertexConsumers, entity.getPos(), hit, dir,
+							matrices, vertexConsumers, entity.getBlockPos(), hit, dir,
 							r, g, b, dim * 0.75f, Math.min(4.8f, endRad * 1.1f)
 					);
 				}
 			}
 			case BEAM_FAN -> {
 				for (int k = -2; k <= 2; k++) {
-					matrices.push();
+					matrices.pushPose();
 					matrices.translate(0.5, 0.5, 0.5);
-					matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(k * (8.0f + fx * 12.0f)));
+					FixtureRenderUtils.mulPose(matrices, Axis.ZP.rotationDegrees(k * (8.0f + fx * 12.0f)));
 					FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.65f, 22.0f, 0.06f, 0.45f, 8);
-					matrices.pop();
+					matrices.popPose();
 				}
 			}
 			case MIRROR_BALL -> {
 				for (int k = 0; k < 6; k++) {
-					matrices.push();
+					matrices.pushPose();
 					matrices.translate(0.5, 0.5, 0.5);
-					matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) (nowSec * 35.0 + k * 60.0)));
-					matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(55.0f + (k % 2) * 50.0f));
+					FixtureRenderUtils.mulPose(matrices, Axis.YP.rotationDegrees((float) (nowSec * 35.0 + k * 60.0)));
+					FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(55.0f + (k % 2) * 50.0f));
 					FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.55f, 16.0f, 0.05f, 0.25f, 6);
-					matrices.pop();
+					matrices.popPose();
 				}
 			}
 			case GLOW_BAR -> renderGlowBox(matrices, vertexConsumers, 0.04f, 0.1f, 0.35f, 0.96f, 0.35f, 0.65f, r, g, b, dim * 0.85f);
@@ -142,37 +170,37 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 			}
 			case NARROW_SPOT -> {
 				float tiltDeg = (angleNorm - 0.5f) * 140.0f;
-				Vec3d dir = FixtureRenderUtils.directionFromPanTilt(0.0f, tiltDeg);
-				Vec3d origin = Vec3d.of(entity.getPos()).add(0.5, 0.5, 0.5);
-				BlockHitResult hit = FixtureRenderUtils.raycastSurface(world, entity.getPos(), origin, dir, 36.0f);
-				float len = hit != null ? Math.max(0.8f, (float) hit.getPos().distanceTo(origin)) : 36.0f;
+				Vec3 dir = FixtureRenderUtils.directionFromPanTilt(0.0f, tiltDeg);
+				Vec3 origin = Vec3.atLowerCornerOf(entity.getBlockPos()).add(0.5, 0.5, 0.5);
+				BlockHitResult hit = FixtureRenderUtils.raycastSurface(world, entity.getBlockPos(), origin, dir, 36.0f);
+				float len = hit != null ? Math.max(0.8f, (float) hit.getLocation().distanceTo(origin)) : 36.0f;
 				float endRad = 0.12f + len * 0.032f;
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tiltDeg));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(tiltDeg));
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim, len, 0.09f, endRad, 12);
-				matrices.pop();
+				matrices.popPose();
 				if (hit != null) {
 					FixtureRenderUtils.renderProjectedBeamFootprint(
-							matrices, vertexConsumers, entity.getPos(), hit, dir,
+							matrices, vertexConsumers, entity.getBlockPos(), hit, dir,
 							r, g, b, dim, Math.min(3.2f, endRad * 1.25f)
 					);
 				}
 			}
 			case SKY_BEAM -> {
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((angleNorm - 0.5f) * 35.0f));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees((angleNorm - 0.5f) * 35.0f));
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.95f, 58.0f, 0.25f, 1.8f, 12);
-				matrices.pop();
+				matrices.popPose();
 			}
 			case TOTEM_CRYSTAL -> {
 				// Glow aligned cleanly inside the Tomorrowland Golden Totem crystal core + upward crown beam
 				renderGlowBox(matrices, vertexConsumers, 0.33f, 0.32f, 0.33f, 0.67f, 0.87f, 0.67f, r, g, b, dim * 0.75f);
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 1.0, 0.5);
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.65f, 5.0f, 0.08f, 0.32f, 8);
-				matrices.pop();
+				matrices.popPose();
 			}
 			case PARTICLE_HAZE -> {
 				// Light horizontal atmospheric haze drifting gently across the stage
@@ -185,57 +213,57 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 			case PARTICLE_BUBBLE -> spawnParticleThrottled(world, entity, ParticleTypes.END_ROD, 4, 0.45, 0.42, 0.45, 55L);
 			case PARTICLE_SNOW -> spawnParticleThrottled(world, entity, ParticleTypes.SNOWFLAKE, 5, 0.75, -0.04, 0.75, 50L);
 			case PARTICLE_SPARK -> {
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.8, 0.5);
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, 1.0f, 0.82f, 0.35f, dim * 0.65f, 9.0f, 0.15f, 1.2f, 8);
-				matrices.pop();
+				matrices.popPose();
 				spawnParticleThrottled(world, entity, ParticleTypes.FIREWORK, 4, 0.30, 0.65, 0.30, 50L);
 			}
 			case PARTICLE_CO2 -> {
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.2, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180.0f));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(180.0f));
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, 0.88f, 0.96f, 1.0f, dim * 0.70f, 10.0f, 0.20f, 1.8f, 10);
-				matrices.pop();
+				matrices.popPose();
 				spawnParticleThrottled(world, entity, ParticleTypes.CLOUD, 4, 0.35, -0.55, 0.35, 50L);
 			}
 			case PARTICLE_FLAME -> {
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.8, 0.5);
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, 1.0f, 0.45f, 0.06f, dim * 0.85f, 5.5f, 0.35f, 0.95f, 10);
-				matrices.pop();
+				matrices.popPose();
 				spawnParticleThrottled(world, entity, ParticleTypes.FLAME, 4, 0.22, 0.32, 0.22, 55L);
 			}
 			case PARTICLE_WATER -> {
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.8, 0.5);
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, 0.45f, 0.85f, 1.0f, dim * 0.75f, 10.0f, 0.18f, 1.1f, 8);
-				matrices.pop();
+				matrices.popPose();
 				spawnParticleThrottled(world, entity, ParticleTypes.SPLASH, 6, 0.30, 0.75, 0.30, 45L);
 			}
 			case GOBO_SPOT -> {
 				float tiltDeg = (angleNorm - 0.5f) * 120.0f;
 				float spin = (float) (nowSec * (60.0 + fx * 200.0));
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tiltDeg));
-				matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(tiltDeg));
+				FixtureRenderUtils.mulPose(matrices, Axis.YP.rotationDegrees(spin));
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.90f, 34.0f, 0.12f, 0.95f, 10);
 				for (int p = 0; p < 4; p++) {
-					matrices.push();
-					matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(p * 90.0f));
-					matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(7.5f));
+					matrices.pushPose();
+					FixtureRenderUtils.mulPose(matrices, Axis.YP.rotationDegrees(p * 90.0f));
+					FixtureRenderUtils.mulPose(matrices, Axis.ZP.rotationDegrees(7.5f));
 					FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.55f, 30.0f, 0.06f, 0.35f, 6);
-					matrices.pop();
+					matrices.popPose();
 				}
-				matrices.pop();
+				matrices.popPose();
 			}
 			case TILT_STROBE_BAR -> {
 				float tiltDeg = (angleNorm - 0.5f) * 140.0f;
 				float strobe = fx > 0.15f ? (((nowSec * (6.0 + fx * 18.0)) % 1.0) < 0.42 ? 1.0f : 0.12f) : 1.0f;
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tiltDeg));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(tiltDeg));
 				matrices.translate(-0.5, -0.5, -0.5);
 				for (int cell = 0; cell < 6; cell++) {
 					float cx0 = 0.05f + cell * 0.15f;
@@ -243,24 +271,24 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 					renderGlowBox(matrices, vertexConsumers, cx0, 0.38f, 0.38f, cx0 + 0.13f, 0.62f, 0.62f, r, g, b, dim * wave);
 				}
 				renderGlowBox(matrices, vertexConsumers, 0.05f, 0.46f, 0.35f, 0.95f, 0.54f, 0.65f, 1.0f, 1.0f, 1.0f, dim * strobe * 0.92f);
-				matrices.pop();
+				matrices.popPose();
 			}
 			case BEYE_KALEIDOSCOPE -> {
 				float tiltDeg = (angleNorm - 0.5f) * 100.0f;
 				float spin = (float) (nowSec * (50.0 + fx * 220.0));
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tiltDeg));
-				matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(tiltDeg));
+				FixtureRenderUtils.mulPose(matrices, Axis.YP.rotationDegrees(spin));
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.45f, 22.0f, 0.25f, 2.2f, 10);
 				for (int petal = 0; petal < 6; petal++) {
-					matrices.push();
-					matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(petal * 60.0f));
-					matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(11.0f + fx * 8.0f));
+					matrices.pushPose();
+					FixtureRenderUtils.mulPose(matrices, Axis.YP.rotationDegrees(petal * 60.0f));
+					FixtureRenderUtils.mulPose(matrices, Axis.ZP.rotationDegrees(11.0f + fx * 8.0f));
 					FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.72f, 24.0f, 0.06f, 0.38f, 6);
-					matrices.pop();
+					matrices.popPose();
 				}
-				matrices.pop();
+				matrices.popPose();
 			}
 			case SUNSTRIP_ACTIVE -> {
 				for (int cell = 0; cell < 10; cell++) {
@@ -276,55 +304,55 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 			case SEARCHLIGHT_CANNON -> {
 				float pan = (float) Math.sin(nowSec * (0.4 + fx * 1.4)) * 28.0f;
 				float tilt = (angleNorm - 0.5f) * 45.0f;
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(pan));
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tilt));
+				FixtureRenderUtils.mulPose(matrices, Axis.YP.rotationDegrees(pan));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(tilt));
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim, 92.0f, 0.38f, 3.2f, 12);
-				matrices.pop();
+				matrices.popPose();
 			}
 			case ACL_PINSPOT -> {
 				for (int k = 0; k < 4; k++) {
-					matrices.push();
+					matrices.pushPose();
 					matrices.translate(0.18 + k * 0.21, 0.5, 0.5);
-					matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((angleNorm - 0.5f) * 110.0f));
+					FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees((angleNorm - 0.5f) * 110.0f));
 					FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.92f, 32.0f, 0.06f, 0.20f, 8);
-					matrices.pop();
+					matrices.popPose();
 				}
 			}
 			case KINETIC_WINCH -> {
-				float drop = 0.8f + (0.5f + 0.5f * (float) Math.sin(nowSec * (1.2 + fx * 3.0) + entity.getPos().getX() * 0.35)) * 6.5f;
+				float drop = 0.8f + (0.5f + 0.5f * (float) Math.sin(nowSec * (1.2 + fx * 3.0) + entity.getBlockPos().getX() * 0.35)) * 6.5f;
 				renderGlowBox(matrices, vertexConsumers, 0.48f, -drop, 0.48f, 0.52f, 0.5f, 0.52f, 0.6f, 0.65f, 0.7f, 0.5f);
 				renderGlowBox(matrices, vertexConsumers, 0.22f, -drop - 0.32f, 0.22f, 0.78f, -drop + 0.24f, 0.78f, r, g, b, dim * 0.95f);
 			}
 			case MOVING_TRUSS_POD -> {
 				float yShift = (angleNorm - 0.5f) * 3.0f;
 				float tilt = (float) Math.sin(nowSec * (1.0 + fx * 2.5)) * 24.0f;
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5 + yShift, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(tilt));
+				FixtureRenderUtils.mulPose(matrices, Axis.ZP.rotationDegrees(tilt));
 				matrices.translate(-0.5, -0.5, -0.5);
 				// Articulated mini-truss pod body + 3 tilting downward spotlight beams
 				renderGlowBox(matrices, vertexConsumers, -0.65f, 0.42f, 0.36f, 1.65f, 0.58f, 0.64f, 0.25f, 0.28f, 0.32f, 0.90f);
 				renderGlowBox(matrices, vertexConsumers, -0.55f, 0.36f, 0.40f, 1.55f, 0.42f, 0.60f, r, g, b, dim);
 				for (int sp = -1; sp <= 1; sp++) {
-					matrices.push();
+					matrices.pushPose();
 					matrices.translate(0.5 + sp * 0.70, 0.36, 0.5);
-					matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180.0f));
+					FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(180.0f));
 					FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.78f, 16.0f, 0.08f, 0.55f, 8);
-					matrices.pop();
+					matrices.popPose();
 				}
-				matrices.pop();
+				matrices.popPose();
 			}
 			case FIREWORK_MORTAR -> {
 				long cycleMs = Math.max(1200L, Math.round(3000.0 - fx * 1500.0));
 				long now = System.currentTimeMillis();
-				long phase = (now + Math.abs(entity.getPos().asLong() % 997L)) % cycleMs;
+				long phase = (now + Math.abs(entity.getBlockPos().asLong() % 997L)) % cycleMs;
 				float p = (float) phase / (float) cycleMs;
-				float burstY = 36.0f + (Math.abs(entity.getPos().getX()) % 14);
-				double bx = entity.getPos().getX() + 0.5;
-				double by = entity.getPos().getY();
-				double bz = entity.getPos().getZ() + 0.5;
+				float burstY = 36.0f + (Math.abs(entity.getBlockPos().getX()) % 14);
+				double bx = entity.getBlockPos().getX() + 0.5;
+				double by = entity.getBlockPos().getY();
+				double bz = entity.getBlockPos().getZ() + 0.5;
 				if (p < 0.38f) {
 					float riseY = (p / 0.38f) * burstY;
 					renderGlowBox(matrices, vertexConsumers, 0.38f, riseY, 0.38f, 0.62f, riseY + 1.8f, 0.62f, 1.0f, 0.88f, 0.45f, dim);
@@ -332,7 +360,7 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 						spawnAt(world, bx, by + riseY, bz, ParticleTypes.FIREWORK, 2, 0.08, 0.12, 0.08, 45L);
 						if (p < 0.06f && (now - lastExtraSoundMs) >= 350L) {
 							lastExtraSoundMs = now;
-							world.playSound(bx, by + 1.0, bz, SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, SoundCategory.BLOCKS, 0.18f, 1.0f, false);
+							world.playLocalSound(bx, by + 1.0, bz, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.BLOCKS, 0.18f, 1.0f, false);
 						}
 					}
 				} else {
@@ -345,20 +373,20 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 						}
 						// Outer 16-ray chrysanthemum + inner 8-ray gold palm
 						for (int ray = 0; ray < 16; ray++) {
-							matrices.push();
+							matrices.pushPose();
 							matrices.translate(0.5, burstY, 0.5);
-							matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ray * 22.5f));
-							matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(32.0f + (ray % 3) * 38.0f));
+							FixtureRenderUtils.mulPose(matrices, Axis.YP.rotationDegrees(ray * 22.5f));
+							FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(32.0f + (ray % 3) * 38.0f));
 							FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, alpha, 3.0f + exp * 18.0f, 0.12f, 0.85f, 6);
-							matrices.pop();
+							matrices.popPose();
 						}
 						for (int ray = 0; ray < 8; ray++) {
-							matrices.push();
+							matrices.pushPose();
 							matrices.translate(0.5, burstY, 0.5);
-							matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ray * 45.0f + 15.0f));
-							matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(55.0f + (ray % 2) * 45.0f));
+							FixtureRenderUtils.mulPose(matrices, Axis.YP.rotationDegrees(ray * 45.0f + 15.0f));
+							FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(55.0f + (ray % 2) * 45.0f));
 							FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, 1.0f, 0.85f, 0.35f, alpha, 2.0f + exp * 11.0f, 0.10f, 0.55f, 6);
-							matrices.pop();
+							matrices.popPose();
 						}
 					}
 					if (exp < 0.16f && world != null) {
@@ -366,81 +394,81 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 						spawnAt(world, bx, by + burstY, bz, ParticleTypes.END_ROD, 10, 0.95, 0.85, 0.95, 160L);
 						if ((now - lastExtraSoundMs) >= 350L) {
 							lastExtraSoundMs = now;
-							world.playSound(bx, by + burstY, bz, SoundEvents.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, SoundCategory.BLOCKS, 0.24f, 0.95f + world.random.nextFloat() * 0.15f, false);
-							world.playSound(bx, by + burstY, bz, SoundEvents.ENTITY_FIREWORK_ROCKET_TWINKLE, SoundCategory.BLOCKS, 0.15f, 1.0f, false);
+							world.playLocalSound(bx, by + burstY, bz, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 0.24f, 0.95f + world.random.nextFloat() * 0.15f, false);
+							world.playLocalSound(bx, by + burstY, bz, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.BLOCKS, 0.15f, 1.0f, false);
 						}
 					}
 				}
 			}
 			case PYRO_MINE_FAN -> {
 				for (int k = -2; k <= 2; k++) {
-					matrices.push();
+					matrices.pushPose();
 					matrices.translate(0.5, 0.8, 0.5);
-					matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(k * 16.0f));
+					FixtureRenderUtils.mulPose(matrices, Axis.ZP.rotationDegrees(k * 16.0f));
 					FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, 1.0f, 0.75f, 0.25f, dim * 0.85f, 16.0f, 0.12f, 0.55f, 6);
-					matrices.pop();
+					matrices.popPose();
 				}
 				spawnParticleThrottled(world, entity, ParticleTypes.FIREWORK, 6, 0.75, 0.80, 0.35, 50L);
 			}
 			case PYRO_WATERFALL -> {
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.2, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180.0f));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(180.0f));
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, 1.0f, 0.80f, 0.30f, dim * 0.80f, 14.0f, 0.22f, 1.15f, 8);
-				matrices.pop();
+				matrices.popPose();
 				spawnParticleThrottled(world, entity, ParticleTypes.LAVA, 4, 0.35, -0.35, 0.35, 65L);
 			}
 			case FLASH_POT -> {
 				float pulse = ((nowSec * (2.0 + fx * 6.0)) % 1.0) < 0.22 ? 1.0f : 0.0f;
 				if (pulse > 0.1f) {
-					matrices.push();
+					matrices.pushPose();
 					matrices.translate(0.5, 0.7, 0.5);
 					FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, 1.0f, 0.95f, 0.78f, dim, 6.5f, 0.35f, 2.2f, 10);
-					matrices.pop();
+					matrices.popPose();
 					spawnParticleThrottled(world, entity, ParticleTypes.CAMPFIRE_COSY_SMOKE, 5, 0.45, 0.25, 0.45, 90L);
 				}
 			}
 			case STREAMER_CANNON -> {
 				for (int k = -1; k <= 1; k++) {
-					matrices.push();
+					matrices.pushPose();
 					matrices.translate(0.5, 0.8, 0.5);
-					matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(k * 14.0f));
-					matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-25.0f));
+					FixtureRenderUtils.mulPose(matrices, Axis.ZP.rotationDegrees(k * 14.0f));
+					FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(-25.0f));
 					FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, r, g, b, dim * 0.85f, 18.0f, 0.08f, 0.35f, 6);
-					matrices.pop();
+					matrices.popPose();
 				}
 				spawnParticleThrottled(world, entity, ParticleTypes.FIREWORK, 5, 0.65, 0.70, 0.65, 60L);
 			}
 			case CONFETTI_BLOWER -> {
 				if (world != null && q.particlesEnabled) {
-					long key = entity.getPos().asLong();
+					long key = entity.getBlockPos().asLong();
 					long now = System.currentTimeMillis();
 					if (now - PARTICLE_GATE.getOrDefault(key, 0L) >= 45L) {
 						PARTICLE_GATE.put(key, now);
-						Random rand = world.random;
+						RandomSource rand = world.random;
 						for (int i = 0; i < 6; i++) {
-							var dust = new DustParticleEffect(new org.joml.Vector3f(rand.nextFloat(), rand.nextFloat(), rand.nextFloat()), 1.4f);
-							world.addParticle(dust, true, entity.getPos().getX() + 0.5, entity.getPos().getY() + 1.0, entity.getPos().getZ() + 0.5,
+							var dust = FixtureRenderUtils.dust(rand.nextFloat(), rand.nextFloat(), rand.nextFloat(), 1.4f);
+							FixtureRenderUtils.addParticle(world, dust, true, entity.getBlockPos().getX() + 0.5, entity.getBlockPos().getY() + 1.0, entity.getBlockPos().getZ() + 0.5,
 									(rand.nextDouble() - 0.5) * 0.55, 0.45 + rand.nextDouble() * 0.35, (rand.nextDouble() - 0.5) * 0.55);
 						}
 					}
 				}
 			}
 			case FOAM_CANNON -> {
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.6, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-35.0f));
+				FixtureRenderUtils.mulPose(matrices, Axis.XP.rotationDegrees(-35.0f));
 				FixtureRenderUtils.renderDualBeamCone(matrices, vertexConsumers, 0.92f, 0.96f, 1.0f, dim * 0.72f, 12.0f, 0.25f, 2.2f, 10);
-				matrices.pop();
+				matrices.popPose();
 				spawnParticleThrottled(world, entity, ParticleTypes.SNOWFLAKE, 8, 0.60, 0.20, 0.60, 45L);
 			}
 			case STAGE_WIND_FAN -> {
-				matrices.push();
+				matrices.pushPose();
 				matrices.translate(0.5, 0.5, 0.5);
-				matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float) (nowSec * 720.0)));
+				FixtureRenderUtils.mulPose(matrices, Axis.ZP.rotationDegrees((float) (nowSec * 720.0)));
 				matrices.translate(-0.5, -0.5, -0.5);
 				renderGlowBox(matrices, vertexConsumers, 0.15f, 0.45f, 0.42f, 0.85f, 0.55f, 0.58f, 0.65f, 0.75f, 0.85f, 0.75f);
-				matrices.pop();
+				matrices.popPose();
 				spawnHorizontalFog(world, entity, ParticleTypes.CLOUD, 1, 0.45, 0.02, 0.45, 90L, 5.0);
 			}
 			case LED_DANCE_FLOOR -> {
@@ -463,15 +491,15 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 		}
 	}
 
-	private static void spawnAt(World world, double x, double y, double z, net.minecraft.particle.ParticleEffect p, int count, double vx, double vy, double vz, long intervalMs) {
+	private static void spawnAt(Level world, double x, double y, double z, net.minecraft.core.particles.ParticleOptions p, int count, double vx, double vy, double vz, long intervalMs) {
 		if (world == null) return;
 		long now = System.currentTimeMillis();
 		long prev = PARTICLE_GATE.getOrDefault((long) (x * 31 + z), 0L);
 		if (now - prev < intervalMs) return;
 		PARTICLE_GATE.put((long) (x * 31 + z), now);
-		Random rand = world.random;
+		RandomSource rand = world.random;
 		for (int i = 0; i < count; i++) {
-			world.addParticle(p, true, x, y, z,
+			FixtureRenderUtils.addParticle(world, p, true, x, y, z,
 					(rand.nextDouble() - 0.5) * vx,
 					(rand.nextDouble() - 0.3) * vy,
 					(rand.nextDouble() - 0.5) * vz);
@@ -482,9 +510,9 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 	private static final Long2LongOpenHashMap FOG_START_MS = new Long2LongOpenHashMap();
 	private static volatile long lastExtraSoundMs = 0L;
 
-	private static void spawnHorizontalFog(World world, FestivalFixtureBlockEntity entity, net.minecraft.particle.ParticleEffect p, int count, double vxSpread, double vyFlat, double vzSpread, long intervalMs, double radius) {
+	private static void spawnHorizontalFog(Level world, FestivalFixtureBlockEntity entity, net.minecraft.core.particles.ParticleOptions p, int count, double vxSpread, double vyFlat, double vzSpread, long intervalMs, double radius) {
 		if (world == null) return;
-		long key = entity.getPos().asLong();
+		long key = entity.getBlockPos().asLong();
 		long now = System.currentTimeMillis();
 		long start = FOG_START_MS.getOrDefault(key, -1L);
 		if (start < 0L) {
@@ -495,41 +523,41 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 		long prev = PARTICLE_GATE.getOrDefault(key, 0L);
 		if (now - prev < intervalMs) return;
 		PARTICLE_GATE.put(key, now);
-		Random rand = world.random;
+		RandomSource rand = world.random;
 		double rNow = 0.8 + progress * radius;
-		double x = entity.getPos().getX() + 0.5 + (rand.nextDouble() - 0.5) * 2.0 * rNow;
-		double y = entity.getPos().getY() + 0.15 + rand.nextDouble() * 0.35;
-		double z = entity.getPos().getZ() + 0.5 + (rand.nextDouble() - 0.5) * 1.4 * rNow;
+		double x = entity.getBlockPos().getX() + 0.5 + (rand.nextDouble() - 0.5) * 2.0 * rNow;
+		double y = entity.getBlockPos().getY() + 0.15 + rand.nextDouble() * 0.35;
+		double z = entity.getBlockPos().getZ() + 0.5 + (rand.nextDouble() - 0.5) * 1.4 * rNow;
 		for (int i = 0; i < count; i++) {
-			world.addParticle(p, true, x, y, z,
+			FixtureRenderUtils.addParticle(world, p, true, x, y, z,
 					(rand.nextDouble() - 0.5) * vxSpread,
 					vyFlat,
 					-0.06 + (rand.nextDouble() - 0.5) * vzSpread);
 		}
 	}
 
-	private static void spawnParticleThrottled(World world, FestivalFixtureBlockEntity entity, net.minecraft.particle.ParticleEffect p, int count, double vxSpread, double vyBase, double vzSpread, long intervalMs) {
+	private static void spawnParticleThrottled(Level world, FestivalFixtureBlockEntity entity, net.minecraft.core.particles.ParticleOptions p, int count, double vxSpread, double vyBase, double vzSpread, long intervalMs) {
 		if (world == null) return;
-		long key = entity.getPos().asLong();
+		long key = entity.getBlockPos().asLong();
 		long now = System.currentTimeMillis();
 		long prev = PARTICLE_GATE.getOrDefault(key, 0L);
 		if (now - prev < intervalMs) return;
 		PARTICLE_GATE.put(key, now);
-		Random rand = world.random;
-		double x = entity.getPos().getX() + 0.5;
-		double y = entity.getPos().getY() + 0.9;
-		double z = entity.getPos().getZ() + 0.5;
+		RandomSource rand = world.random;
+		double x = entity.getBlockPos().getX() + 0.5;
+		double y = entity.getBlockPos().getY() + 0.9;
+		double z = entity.getBlockPos().getZ() + 0.5;
 		for (int i = 0; i < count; i++) {
-			world.addParticle(p, true, x + (rand.nextDouble() - 0.5) * 0.6, y, z + (rand.nextDouble() - 0.5) * 0.6,
+			FixtureRenderUtils.addParticle(world, p, true, x + (rand.nextDouble() - 0.5) * 0.6, y, z + (rand.nextDouble() - 0.5) * 0.6,
 					(rand.nextDouble() - 0.5) * vxSpread, vyBase + rand.nextDouble() * 0.2, (rand.nextDouble() - 0.5) * vzSpread);
 		}
 	}
 
-	private static void renderGlowBox(MatrixStack matrices, VertexConsumerProvider consumers,
+	private static void renderGlowBox(PoseStack matrices, FixtureRenderUtils.CompatBufferSource consumers,
 			float x0, float y0, float z0, float x1, float y1, float z1,
 			float r, float g, float b, float a) {
 		VertexConsumer vc = consumers.getBuffer(FixtureRenderUtils.BEAM_RENDER_LAYER);
-		Matrix4f m = matrices.peek().getPositionMatrix();
+		Matrix4f m = matrices.last().pose();
 		// Front & Top & Sides glowing faces
 		quad(vc, m, x0, y0, z0, x1, y1, z0, r, g, b, a);
 		quad(vc, m, x1, y0, z1, x0, y1, z1, r, g, b, a);
@@ -539,19 +567,24 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 
 	private static void quad(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1,
 			float r, float g, float b, float a) {
-		vc.vertex(m, x0, y0, z0).color(r, g, b, a);
-		vc.vertex(m, x0, y1, z0).color(r, g, b, a);
-		vc.vertex(m, x1, y1, z1).color(r, g, b, a);
-		vc.vertex(m, x1, y0, z1).color(r, g, b, a);
+		FixtureRenderUtils.v(vc, m, x0, y0, z0, r, g, b, a);
+		FixtureRenderUtils.v(vc, m, x0, y1, z0, r, g, b, a);
+		FixtureRenderUtils.v(vc, m, x1, y1, z1, r, g, b, a);
+		FixtureRenderUtils.v(vc, m, x1, y0, z1, r, g, b, a);
 	}
 
+//? if >=1.21.9 {
+	/*@Override
+	public boolean shouldRenderOffScreen() {
+*///?} else {
 	@Override
-	public boolean rendersOutsideBoundingBox(FestivalFixtureBlockEntity blockEntity) {
+	public boolean shouldRenderOffScreen(FestivalFixtureBlockEntity blockEntity) {
+//?}
 		return true;
 	}
 
 	@Override
-	public int getRenderDistance() {
+	public int getViewDistance() {
 		return 256;
 	}
 }

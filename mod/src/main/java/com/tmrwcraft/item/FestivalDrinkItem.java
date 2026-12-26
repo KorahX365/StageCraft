@@ -1,17 +1,22 @@
 package com.tmrwcraft.item;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+//? if >=1.21.2 {
+/*import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemUseAnimation;
+*///?} else {
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.item.UseAnim;
+//?}
+import net.minecraft.world.level.Level;
 
 /**
  * Festival drink item that grants temporary party buffs when consumed.
@@ -28,73 +33,127 @@ public class FestivalDrinkItem extends Item {
 
 	private final Kind kind;
 
-	public FestivalDrinkItem(Settings settings, Kind kind) {
-		super(settings);
+	public FestivalDrinkItem(Properties properties, Kind kind) {
+		super(properties);
 		this.kind = kind;
 	}
 
 	@Override
-	public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
-		if (!world.isClient) {
-			switch (kind) {
+	public ItemStack finishUsingItem(ItemStack stack, Level world, LivingEntity user) {
+		if (!world.isClientSide) {
+//? if >=1.21.5 {
+			/*switch (kind) {
 				case ENERGY_RAVE -> {
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 1200, 1));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST, 1200, 2)); // Supersalto
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, 1200, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.SPEED, 1200, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 1200, 2));
+					user.addEffect(new MobEffectInstance(MobEffects.HASTE, 1200, 1));
 				}
 				case NEON_MOJITO -> {
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST, 1200, 3)); // Mega Supersalto
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 1200, 0));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 900, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 1200, 3));
+					user.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.GLOWING, 900, 0));
 				}
 				case MAINSTAGE_ELIXIR -> {
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 800, 1));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 1200, 2));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST, 1200, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 800, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.SPEED, 1200, 2));
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 1200, 1));
 				}
 				case VIP_CHAMPAGNE -> {
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 1200, 1));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 900, 0));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST, 1200, 2));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 800, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 1200, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 900, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 1200, 2));
+					user.addEffect(new MobEffectInstance(MobEffects.GLOWING, 800, 0));
 				}
 				case GOLDEN_BEER -> {
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 900, 1));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 900, 1));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 80, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 900, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 900, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 80, 0));
 				}
 				case GLOW_COCKTAIL -> {
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 1200, 0));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 1200, 0));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 1200, 1));
-					user.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST, 1200, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.GLOWING, 1200, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.SPEED, 1200, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 1200, 1));
 				}
 			}
+*///?} else {
+			switch (kind) {
+				case ENERGY_RAVE -> {
+					user.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP, 1200, 2)); // Supersalto
+					user.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 1200, 1));
+				}
+				case NEON_MOJITO -> {
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP, 1200, 3)); // Mega Supersalto
+					user.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.GLOWING, 900, 0));
+				}
+				case MAINSTAGE_ELIXIR -> {
+					user.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 800, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200, 2));
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP, 1200, 1));
+				}
+				case VIP_CHAMPAGNE -> {
+					user.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 1200, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 900, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP, 1200, 2));
+					user.addEffect(new MobEffectInstance(MobEffects.GLOWING, 800, 0));
+				}
+				case GOLDEN_BEER -> {
+					user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 900, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 900, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0));
+				}
+				case GLOW_COCKTAIL -> {
+					user.addEffect(new MobEffectInstance(MobEffects.GLOWING, 1200, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200, 0));
+					user.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200, 1));
+					user.addEffect(new MobEffectInstance(MobEffects.JUMP, 1200, 1));
+				}
+			}
+//?}
 		}
-		if (user instanceof PlayerEntity player && !player.getAbilities().creativeMode) {
-			stack.decrement(1);
+		if (user instanceof Player player && !player.getAbilities().instabuild) {
+			stack.shrink(1);
 		}
 		return stack;
 	}
 
 	@Override
-	public int getMaxUseTime(ItemStack stack, LivingEntity user) {
+//? if >=1.20.5 {
+	public int getUseDuration(ItemStack stack, LivingEntity user) {
+//?} else {
+	/*public int getUseDuration(ItemStack stack) {
+*///?}
 		return 24;
 	}
 
-	@Override
-	public UseAction getUseAction(ItemStack stack) {
-		return UseAction.DRINK;
+//? if >=1.21.2 {
+	/*@Override
+	public ItemUseAnimation getUseAnimation(ItemStack stack) {
+		return ItemUseAnimation.DRINK;
 	}
 
 	@Override
-	public SoundEvent getDrinkSound() {
-		return SoundEvents.ENTITY_GENERIC_DRINK;
+	public InteractionResult use(Level world, Player user, InteractionHand hand) {
+		user.startUsingItem(hand);
+		return InteractionResult.CONSUME;
+	}
+*///?} else {
+	@Override
+	public UseAnim getUseAnimation(ItemStack stack) {
+		return UseAnim.DRINK;
 	}
 
 	@Override
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-		user.setCurrentHand(hand);
-		return TypedActionResult.consume(user.getStackInHand(hand));
+	public SoundEvent getDrinkingSound() {
+		return SoundEvents.GENERIC_DRINK;
 	}
+
+	@Override
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
+		user.startUsingItem(hand);
+		return InteractionResultHolder.consume(user.getItemInHand(hand));
+	}
+//?}
 }

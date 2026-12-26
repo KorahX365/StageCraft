@@ -1,37 +1,45 @@
 package com.tmrwcraft.block;
 
+//? if >=1.20.5 && <26.3 {
 import com.mojang.serialization.MapCodec;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.BlockWithEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+//?}
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 
 import java.util.function.Consumer;
 
 /**
  * Base block for DMX-controlled festival fixtures with right-click config GUI.
  */
-public abstract class AbstractFixtureBlock extends BlockWithEntity {
+public abstract class AbstractFixtureBlock extends BaseEntityBlock {
 	public static Consumer<DmxFixtureBlockEntity> clientOpenConfigHook = be -> {};
 
-	protected AbstractFixtureBlock(Settings settings) {
-		super(settings);
+	protected AbstractFixtureBlock(Properties properties) {
+		super(properties);
 	}
 
 	@Override
-	protected BlockRenderType getRenderType(BlockState state) {
-		return BlockRenderType.MODEL;
+	public RenderShape getRenderShape(BlockState state) {
+		return RenderShape.MODEL;
 	}
 
+//? if >=1.20.5 {
 	@Override
-	protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
-		if (world.isClient && world.getBlockEntity(pos) instanceof DmxFixtureBlockEntity fixture) {
+	protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
+//?} else {
+	/*@Override
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+*///?}
+		if (world.isClientSide && world.getBlockEntity(pos) instanceof DmxFixtureBlockEntity fixture) {
 			clientOpenConfigHook.accept(fixture);
 		}
-		return ActionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 }

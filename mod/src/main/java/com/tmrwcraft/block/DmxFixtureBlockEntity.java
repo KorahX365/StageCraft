@@ -1,15 +1,21 @@
 package com.tmrwcraft.block;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+//? if >=1.21.6 {
+/*import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+*///?}
+//? if >=1.20.5 {
+import net.minecraft.core.HolderLookup;
+//?}
+import net.minecraft.core.BlockPos;
 
 /**
  * Shared base BlockEntity for all DMX-addressable festival fixtures.
@@ -18,8 +24,8 @@ public abstract class DmxFixtureBlockEntity extends BlockEntity {
 	private int universe = 0;
 	private int startAddress = 1;
 
-	protected DmxFixtureBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-		super(type, pos, state);
+	protected DmxFixtureBlockEntity(BlockEntityType<?> type, BlockPos worldPosition, BlockState state) {
+		super(type, worldPosition, state);
 	}
 
 	public abstract int getChannelCount();
@@ -43,23 +49,38 @@ public abstract class DmxFixtureBlockEntity extends BlockEntity {
 	public void setDmxConfig(int universe, int startAddress) {
 		this.universe = Math.max(0, Math.min(32767, universe));
 		this.startAddress = Math.max(1, Math.min(getMaxStartAddress(), startAddress));
-		markDirty();
-		if (world != null && !world.isClient) {
-			BlockState state = getCachedState();
-			world.updateListeners(pos, state, state, Block.NOTIFY_ALL);
+		setChanged();
+		if (level != null && !level.isClientSide) {
+			BlockState state = getBlockState();
+			level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
 		}
 	}
 
+	//? if >=1.21.6 {
+	/*@Override
+	protected void saveAdditional(ValueOutput out) {
+		super.saveAdditional(out);
+		out.putInt("Universe", universe);
+		out.putInt("StartAddress", startAddress);
+	}
+
 	@Override
-	protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-		super.writeNbt(nbt, registryLookup);
+	protected void loadAdditional(ValueInput in) {
+		super.loadAdditional(in);
+		this.universe = Math.max(0, in.getIntOr("Universe", 0));
+		this.startAddress = Math.max(1, Math.min(getMaxStartAddress(), in.getIntOr("StartAddress", 1)));
+	}
+*///?} else if >=1.20.5 {
+	@Override
+	protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+		super.saveAdditional(nbt, registryLookup);
 		nbt.putInt("Universe", universe);
 		nbt.putInt("StartAddress", startAddress);
 	}
 
 	@Override
-	protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-		super.readNbt(nbt, registryLookup);
+	protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+		super.loadAdditional(nbt, registryLookup);
 		if (nbt.contains("Universe")) {
 			this.universe = Math.max(0, nbt.getInt("Universe"));
 		}
@@ -69,12 +90,36 @@ public abstract class DmxFixtureBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
-		return createNbt(registryLookup);
+	public CompoundTag getUpdateTag(HolderLookup.Provider registryLookup) {
+		return saveWithoutMetadata(registryLookup);
+	}
+	//?} else {
+	/*@Override
+	protected void saveAdditional(CompoundTag nbt) {
+		super.saveAdditional(nbt);
+		nbt.putInt("Universe", universe);
+		nbt.putInt("StartAddress", startAddress);
 	}
 
 	@Override
-	public Packet<ClientPlayPacketListener> toUpdatePacket() {
-		return BlockEntityUpdateS2CPacket.create(this);
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
+		if (nbt.contains("Universe")) {
+			this.universe = Math.max(0, nbt.getInt("Universe"));
+		}
+		if (nbt.contains("StartAddress")) {
+			this.startAddress = Math.max(1, Math.min(getMaxStartAddress(), nbt.getInt("StartAddress")));
+		}
+	}
+
+	@Override
+	public CompoundTag getUpdateTag() {
+		return saveWithoutMetadata();
+	}*/
+	//?}
+
+	@Override
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
 	}
 }

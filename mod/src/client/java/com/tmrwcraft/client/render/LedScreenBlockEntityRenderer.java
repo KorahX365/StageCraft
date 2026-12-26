@@ -5,18 +5,29 @@ import com.tmrwcraft.TmrwCraftMod;
 import com.tmrwcraft.block.LedScreenBlock;
 import com.tmrwcraft.client.TmrwQualityConfig;
 import com.tmrwcraft.dmx.DmxUniverse;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+//? if <26.1 {
+import net.minecraft.client.renderer.LightTexture;
+//?}
+import net.minecraft.client.renderer.texture.OverlayTexture;
+//? if <1.21.11 {
+import net.minecraft.client.renderer.RenderType;
+//?}
+import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if <1.21.9 {
+import net.minecraft.client.renderer.MultiBufferSource;
+//?}
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import com.mojang.blaze3d.platform.NativeImage;
+//? if >=26.4 {
+/*import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+*///?} else {
+import net.minecraft.client.renderer.texture.DynamicTexture;
+//?}
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
 import javax.imageio.ImageIO;
@@ -27,7 +38,11 @@ import java.io.ByteArrayInputStream;
  * High-Resolution (4x4 sub-pixels per block) DMX LED Video Wall renderer.
  * Patterns: Solid, Pulse, HD Equalizer, Butterfly Wings, Plus/Diamond, Radial Tunnel, Hyper Strobe.
  */
+//? if >=1.21.9 {
+/*public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScreenBlock.LedScreenBlockEntity, FixtureRenderUtils.CompatRenderState<LedScreenBlock.LedScreenBlockEntity>> {
+*///?} else {
 public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScreenBlock.LedScreenBlockEntity> {
+//?}
 	private static final int SUB = 3; // 3x3 HD sub-pixels per block (315x105 full-wall resolution)
 	private static int wallMinX = Integer.MAX_VALUE;
 	private static int wallMaxX = Integer.MIN_VALUE;
@@ -35,16 +50,39 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 	private static int wallMaxY = Integer.MIN_VALUE;
 	private static long lastResetMs = 0L;
 
-	private static final Identifier VIDEO_TEX_ID = Identifier.of(TmrwCraftMod.MOD_ID, "dynamic/led_video");
-	private static NativeImageBackedTexture videoTex;
+	private static final ResourceLocation VIDEO_TEX_ID = ResourceLocation.fromNamespaceAndPath(TmrwCraftMod.MOD_ID, "dynamic/led_video");
+//? if <26.4 {
+	private static DynamicTexture videoTex;
+//?}
 	private static int videoTexW = 0;
 	private static int videoTexH = 0;
 	private static long uploadedVideoSeq = -1L;
 
-	private static final Identifier PROC_TEX_ID = Identifier.of(TmrwCraftMod.MOD_ID, "dynamic/led_proc");
+	private static final ResourceLocation PROC_TEX_ID = ResourceLocation.fromNamespaceAndPath(TmrwCraftMod.MOD_ID, "dynamic/led_proc");
 	private static int procW = 192;
 	private static int procH = 64;
-	private static NativeImageBackedTexture procTex;
+//? if <26.4 {
+	private static DynamicTexture procTex;
+//?} else {
+	/*private static boolean procTexRegistered = false;
+	private static boolean videoTexRegistered = false;
+*///?}
+
+	private static boolean hasVideoTex() {
+//? if <26.4 {
+		return videoTex != null;
+//?} else {
+		/*return videoTexRegistered;
+*///?}
+	}
+
+	private static boolean hasProcTex() {
+//? if <26.4 {
+		return procTex != null;
+//?} else {
+		/*return procTexRegistered;
+*///?}
+	}
 	private static long lastProcUpdateMs = 0L;
 	private static int lastProcPattern = -1;
 	private static double lastProcAspect = -1.0;
@@ -68,12 +106,41 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 			case 4 -> 16L;
 			default -> 33L;
 		};
+//? if >=26.4 {
+		/*if (procTexRegistered && procW == targetW && procH == targetH && pattern == lastProcPattern && Math.abs(aspect - lastProcAspect) < 0.05 && (nowMs - lastProcUpdateMs) < intervalMs) {
+			return;
+		}
+		procW = targetW;
+		procH = targetH;
+		lastProcUpdateMs = nowMs;
+		lastProcPattern = pattern;
+		lastProcAspect = aspect;
+		NativeImage ni = new NativeImage(procW, procH, false);
+		for (int py = 0; py < procH; py++) {
+			double ny = 1.0 - (2.0 * (py + 0.5) / procH);
+			int gy = py;
+			for (int px = 0; px < procW; px++) {
+				double nx = (2.0 * (px + 0.5) / procW) - 1.0;
+				float mod = evalPattern(pattern, nx, ny, aspect, px, gy, t);
+				int a = mod <= 0.02f ? 0 : Math.max(0, Math.min(255, Math.round(mod * 255.0f)));
+				int v = mod > 0.88f ? 255 : 235;
+				ni.setPixelABGR(px, py, (a << 24) | (v << 16) | (v << 8) | v);
+			}
+		}
+		TextureResources res = TextureResources.from2dImage(() -> "stagecraft_led_proc", ni);
+		Minecraft.getInstance().getTextureManager().registerProvider(PROC_TEX_ID, new ExternalTextureProvider(res));
+		procTexRegistered = true;
+*///?} else {
 		if (procTex == null || procW != targetW || procH != targetH) {
 			if (procTex != null) procTex.close();
 			procW = targetW;
 			procH = targetH;
-			procTex = new NativeImageBackedTexture(procW, procH, false);
-			MinecraftClient.getInstance().getTextureManager().registerTexture(PROC_TEX_ID, procTex);
+//? if >=1.21.5 {
+			/*procTex = new DynamicTexture(() -> "stagecraft_led_proc", procW, procH, false);
+*///?} else {
+			procTex = new DynamicTexture(procW, procH, false);
+//?}
+			Minecraft.getInstance().getTextureManager().register(PROC_TEX_ID, procTex);
 			lastProcPattern = -1;
 		}
 		if (pattern == lastProcPattern && Math.abs(aspect - lastProcAspect) < 0.05 && (nowMs - lastProcUpdateMs) < intervalMs) {
@@ -82,7 +149,7 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 		lastProcUpdateMs = nowMs;
 		lastProcPattern = pattern;
 		lastProcAspect = aspect;
-		NativeImage ni = procTex.getImage();
+		NativeImage ni = procTex.getPixels();
 		if (ni == null) return;
 		for (int py = 0; py < procH; py++) {
 			double ny = 1.0 - (2.0 * (py + 0.5) / procH);
@@ -92,13 +159,18 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 				float mod = evalPattern(pattern, nx, ny, aspect, px, gy, t);
 				int a = mod <= 0.02f ? 0 : Math.max(0, Math.min(255, Math.round(mod * 255.0f)));
 				int v = mod > 0.88f ? 255 : 235;
-				ni.setColor(px, py, (a << 24) | (v << 16) | (v << 8) | v);
+//? if >=1.21.2 {
+				/*ni.setPixelABGR(px, py, (a << 24) | (v << 16) | (v << 8) | v);
+*///?} else {
+				ni.setPixelRGBA(px, py, (a << 24) | (v << 16) | (v << 8) | v);
+//?}
 			}
 		}
 		procTex.upload();
+//?}
 	}
 
-	public LedScreenBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
+	public LedScreenBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
 	}
 
 	private static void ensureVideoTextureUploaded(long seq, byte[] jpgOrRaw) {
@@ -109,14 +181,34 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 			if (img == null) return;
 			int w = img.getWidth();
 			int h = img.getHeight();
+//? if >=26.4 {
+			/*videoTexW = w;
+			videoTexH = h;
+			NativeImage ni = new NativeImage(w, h, false);
+			for (int y = 0; y < h; y++) {
+				for (int x = 0; x < w; x++) {
+					int argb = img.getRGB(x, y);
+					int r = (argb >> 16) & 0xFF;
+					int g = (argb >> 8) & 0xFF;
+					int b = argb & 0xFF;
+					ni.setPixelABGR(x, y, (0xFF << 24) | (b << 16) | (g << 8) | r);
+				}
+			}
+			TextureResources res = TextureResources.from2dImage(() -> "stagecraft_led_video", ni);
+			Minecraft.getInstance().getTextureManager().registerProvider(VIDEO_TEX_ID, new ExternalTextureProvider(res));
+*///?} else {
 			if (videoTex == null || videoTexW != w || videoTexH != h) {
 				if (videoTex != null) videoTex.close();
-				videoTex = new NativeImageBackedTexture(w, h, false);
+//? if >=1.21.5 {
+				/*videoTex = new DynamicTexture(() -> "stagecraft_led_video", w, h, false);
+*///?} else {
+				videoTex = new DynamicTexture(w, h, false);
+//?}
 				videoTexW = w;
 				videoTexH = h;
-				MinecraftClient.getInstance().getTextureManager().registerTexture(VIDEO_TEX_ID, videoTex);
+				Minecraft.getInstance().getTextureManager().register(VIDEO_TEX_ID, videoTex);
 			}
-			NativeImage ni = videoTex.getImage();
+			NativeImage ni = videoTex.getPixels();
 			if (ni == null) return;
 			for (int y = 0; y < h; y++) {
 				for (int x = 0; x < w; x++) {
@@ -124,10 +216,15 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 					int r = (argb >> 16) & 0xFF;
 					int g = (argb >> 8) & 0xFF;
 					int b = argb & 0xFF;
-					ni.setColor(x, y, (0xFF << 24) | (b << 16) | (g << 8) | r);
+//? if >=1.21.2 {
+					/*ni.setPixelABGR(x, y, (0xFF << 24) | (b << 16) | (g << 8) | r);
+*///?} else {
+					ni.setPixelRGBA(x, y, (0xFF << 24) | (b << 16) | (g << 8) | r);
+//?}
 				}
 			}
 			videoTex.upload();
+//?}
 		} catch (Exception ignored) {
 		}
 	}
@@ -135,7 +232,10 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 	/**
 	 * Renders the full stage LED screen (live video or procedural shader) fitted into a 0..1 quad (used by PcMonitorBlock).
 	 */
-	public static void renderFullStageMirror(Matrix4f m, VertexConsumerProvider vertexConsumers, float x0, float y0, float x1, float y1, float z) {
+	public static void renderFullStageMirror(
+			Matrix4f m,
+			FixtureRenderUtils.CompatBufferSource vertexConsumers,
+			float x0, float y0, float x1, float y1, float z) {
 		DmxUniverse universe = TmrwCraftClientMod.getDmxManager().getUniverse(11);
 		int addr = 463;
 		float dim = universe.getNormalized(addr);
@@ -156,14 +256,14 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 		var dmxMgr = TmrwCraftClientMod.getDmxManager();
 		if (dmxMgr.isVideoActive()) {
 			ensureVideoTextureUploaded(dmxMgr.getVideoSeq(), dmxMgr.getVideoRgb());
-			if (videoTex != null) {
-				VertexConsumer tvc = vertexConsumers.getBuffer(RenderLayer.getText(VIDEO_TEX_ID));
-				int fb = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+			if (hasVideoTex()) {
+				VertexConsumer tvc = vertexConsumers.getBuffer(FixtureRenderUtils.textLayer(VIDEO_TEX_ID));
+				int fb = 0x00F000F0;
 				int aB = Math.max(10, Math.min(255, Math.round(250 * dim)));
-				tvc.vertex(m, x0, y0, z).color(255, 255, 255, aB).texture(0f, 1f).light(fb);
-				tvc.vertex(m, x0, y1, z).color(255, 255, 255, aB).texture(0f, 0f).light(fb);
-				tvc.vertex(m, x1, y1, z).color(255, 255, 255, aB).texture(1f, 0f).light(fb);
-				tvc.vertex(m, x1, y0, z).color(255, 255, 255, aB).texture(1f, 1f).light(fb);
+				FixtureRenderUtils.vUv(tvc, m, x0, y0, z, 255, 255, 255, aB, 0f, 1f, fb);
+				FixtureRenderUtils.vUv(tvc, m, x0, y1, z, 255, 255, 255, aB, 0f, 0f, fb);
+				FixtureRenderUtils.vUv(tvc, m, x1, y1, z, 255, 255, 255, aB, 1f, 0f, fb);
+				FixtureRenderUtils.vUv(tvc, m, x1, y0, z, 255, 255, 255, aB, 1f, 1f, fb);
 				return;
 			}
 		}
@@ -187,26 +287,48 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 				? (double) (wallMaxX - wallMinX + 1) / Math.max(1.0, (double) (wallMaxY - wallMinY + 1))
 				: 3.0;
 		ensureProcTextureUpdated(nowMs, pattern, t, aspect, TmrwQualityConfig.get().ledWallQuality);
-		if (procTex != null) {
-			VertexConsumer tvc = vertexConsumers.getBuffer(RenderLayer.getText(PROC_TEX_ID));
-			int fb = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+		if (hasProcTex()) {
+			VertexConsumer tvc = vertexConsumers.getBuffer(FixtureRenderUtils.textLayer(PROC_TEX_ID));
+			int fb = 0x00F000F0;
 			int rB = Math.max(0, Math.min(255, Math.round(r * 255.0f)));
 			int gB = Math.max(0, Math.min(255, Math.round(g * 255.0f)));
 			int bB = Math.max(0, Math.min(255, Math.round(b * 255.0f)));
 			int aB = Math.max(10, Math.min(255, Math.round(Math.min(0.96f, 0.92f * dim) * 255.0f)));
-			tvc.vertex(m, x0, y0, z).color(rB, gB, bB, aB).texture(0f, 1f).light(fb);
-			tvc.vertex(m, x0, y1, z).color(rB, gB, bB, aB).texture(0f, 0f).light(fb);
-			tvc.vertex(m, x1, y1, z).color(rB, gB, bB, aB).texture(1f, 0f).light(fb);
-			tvc.vertex(m, x1, y0, z).color(rB, gB, bB, aB).texture(1f, 1f).light(fb);
+			FixtureRenderUtils.vUv(tvc, m, x0, y0, z, rB, gB, bB, aB, 0f, 1f, fb);
+			FixtureRenderUtils.vUv(tvc, m, x0, y1, z, rB, gB, bB, aB, 0f, 0f, fb);
+			FixtureRenderUtils.vUv(tvc, m, x1, y1, z, rB, gB, bB, aB, 1f, 0f, fb);
+			FixtureRenderUtils.vUv(tvc, m, x1, y0, z, rB, gB, bB, aB, 1f, 1f, fb);
 		}
 	}
 
+//? if >=1.21.9 {
+	/*@Override
+	public FixtureRenderUtils.CompatRenderState<LedScreenBlock.LedScreenBlockEntity> createRenderState() {
+		return new FixtureRenderUtils.CompatRenderState<>();
+	}
+
 	@Override
-	public void render(
+	public void extractRenderState(LedScreenBlock.LedScreenBlockEntity be, FixtureRenderUtils.CompatRenderState<LedScreenBlock.LedScreenBlockEntity> state, float tickDelta, net.minecraft.world.phys.Vec3 cam, net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay crumbling) {
+		state.be = be;
+		state.tickDelta = tickDelta;
+	}
+
+	@Override
+	public void submit(FixtureRenderUtils.CompatRenderState<LedScreenBlock.LedScreenBlockEntity> state, PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector collector, net.minecraft.client.renderer.state.CameraRenderState camera) {
+		FixtureRenderUtils.submitCompat(state, matrices, collector, this::renderCompat);
+	}
+*///?} else {
+	@Override
+	public void render(LedScreenBlock.LedScreenBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+		renderCompat(entity, tickDelta, matrices, vertexConsumers::getBuffer, light, overlay);
+	}
+//?}
+
+	private void renderCompat(
 			LedScreenBlock.LedScreenBlockEntity entity,
 			float tickDelta,
-			MatrixStack matrices,
-			VertexConsumerProvider vertexConsumers,
+			PoseStack matrices,
+			FixtureRenderUtils.CompatBufferSource vertexConsumers,
 			int light,
 			int overlay
 	) {
@@ -225,30 +347,30 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 		}
 
 		long nowMs = TmrwCraftClientMod.getDmxManager().getClock().nowMs();
-		int bx = entity.getPos().getX();
-		int by = entity.getPos().getY();
-		boolean isBanner = entity.getCachedState().contains(LedScreenBlock.BANNER) && entity.getCachedState().get(LedScreenBlock.BANNER);
+		int bx = entity.getBlockPos().getX();
+		int by = entity.getBlockPos().getY();
+		boolean isBanner = entity.getBlockState().hasProperty(LedScreenBlock.BANNER) && entity.getBlockState().getValue(LedScreenBlock.BANNER);
 		if (isBanner) {
 			double t = (nowMs / 1000.0) * speed;
-			matrices.push();
+			matrices.pushPose();
 			VertexConsumer vc = vertexConsumers.getBuffer(FixtureRenderUtils.BEAM_RENDER_LAYER);
-			Matrix4f m = matrices.peek().getPositionMatrix();
+			Matrix4f m = matrices.last().pose();
 			var dmxMgr = TmrwCraftClientMod.getDmxManager();
 			if (dmxMgr.isVideoActive()) {
 				ensureVideoTextureUploaded(dmxMgr.getVideoSeq(), dmxMgr.getVideoRgb());
-				if (videoTex != null && wallMaxX > wallMinX) {
+				if (hasVideoTex() && wallMaxX > wallMinX) {
 					float u0 = Math.max(0f, Math.min(1f, (float) ((bx - wallMinX) / Math.max(1.0, (double) (wallMaxX - wallMinX + 1)))));
 					float u1 = Math.max(0f, Math.min(1f, (float) ((bx + 1 - wallMinX) / Math.max(1.0, (double) (wallMaxX - wallMinX + 1)))));
 					float v0 = ((by & 1) == 1) ? 0.65f : 0.82f;
 					float v1 = ((by & 1) == 1) ? 0.82f : 1.0f;
-					VertexConsumer tvc = vertexConsumers.getBuffer(RenderLayer.getText(VIDEO_TEX_ID));
-					int fullBright = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+					VertexConsumer tvc = vertexConsumers.getBuffer(FixtureRenderUtils.textLayer(VIDEO_TEX_ID));
+					int fullBright = 0x00F000F0;
 					int alphaByte = Math.max(10, Math.min(255, Math.round(250 * dim)));
-					tvc.vertex(m, 0.0f, 0.0f, -0.005f).color(255, 255, 255, alphaByte).texture(u0, v1).light(fullBright);
-					tvc.vertex(m, 0.0f, 1.0f, -0.005f).color(255, 255, 255, alphaByte).texture(u0, v0).light(fullBright);
-					tvc.vertex(m, 1.0f, 1.0f, -0.005f).color(255, 255, 255, alphaByte).texture(u1, v0).light(fullBright);
-					tvc.vertex(m, 1.0f, 0.0f, -0.005f).color(255, 255, 255, alphaByte).texture(u1, v1).light(fullBright);
-					matrices.pop();
+					FixtureRenderUtils.vUv(tvc, m, 0.0f, 0.0f, -0.005f, 255, 255, 255, alphaByte, u0, v1, fullBright);
+					FixtureRenderUtils.vUv(tvc, m, 0.0f, 1.0f, -0.005f, 255, 255, 255, alphaByte, u0, v0, fullBright);
+					FixtureRenderUtils.vUv(tvc, m, 1.0f, 1.0f, -0.005f, 255, 255, 255, alphaByte, u1, v0, fullBright);
+					FixtureRenderUtils.vUv(tvc, m, 1.0f, 0.0f, -0.005f, 255, 255, 255, alphaByte, u1, v1, fullBright);
+					matrices.popPose();
 					return;
 				}
 			}
@@ -256,11 +378,11 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 			double relX = Math.abs(bx - centerX);
 			float wave = 0.45f + 0.55f * (float) Math.sin(t * 2.5 - relX * 0.35 + (by & 1) * 0.8);
 			float br = Math.min(1f, dim * wave);
-			vc.vertex(m, 0.0f, 0.0f, -0.004f).color(r, g, b, br);
-			vc.vertex(m, 0.0f, 1.0f, -0.004f).color(r, g, b, br);
-			vc.vertex(m, 1.0f, 1.0f, -0.004f).color(r, g, b, br);
-			vc.vertex(m, 1.0f, 0.0f, -0.004f).color(r, g, b, br);
-			matrices.pop();
+			FixtureRenderUtils.v(vc, m, 0.0f, 0.0f, -0.004f, r, g, b, br);
+			FixtureRenderUtils.v(vc, m, 0.0f, 1.0f, -0.004f, r, g, b, br);
+			FixtureRenderUtils.v(vc, m, 1.0f, 1.0f, -0.004f, r, g, b, br);
+			FixtureRenderUtils.v(vc, m, 1.0f, 0.0f, -0.004f, r, g, b, br);
+			matrices.popPose();
 			return;
 		}
 		if (wallMinX == Integer.MAX_VALUE || Math.abs(bx - (wallMinX + wallMaxX) * 0.5) > 200) {
@@ -283,27 +405,27 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 
 		double t = (nowMs / 1000.0) * speed;
 
-		matrices.push();
+		matrices.pushPose();
 		VertexConsumer vc = vertexConsumers.getBuffer(FixtureRenderUtils.BEAM_RENDER_LAYER);
-		Matrix4f m = matrices.peek().getPositionMatrix();
+		Matrix4f m = matrices.last().pose();
 
 		// Resolume HD GPU-Textured Video / Photo / GIF Mode (600x200+ JPEG -> single textured quad per block!)
 		var dmxMgr = TmrwCraftClientMod.getDmxManager();
 		if (dmxMgr.isVideoActive()) {
 			ensureVideoTextureUploaded(dmxMgr.getVideoSeq(), dmxMgr.getVideoRgb());
-			if (videoTex != null) {
+			if (hasVideoTex()) {
 				float u0 = (float) ((bx - wallMinX) / Math.max(1.0, (double) (wallMaxX - wallMinX + 1)));
 				float u1 = (float) ((bx + 1 - wallMinX) / Math.max(1.0, (double) (wallMaxX - wallMinX + 1)));
 				float v0 = (float) ((wallMaxY - by) / Math.max(1.0, (double) (wallMaxY - wallMinY + 1)));
 				float v1 = (float) ((wallMaxY - by + 1) / Math.max(1.0, (double) (wallMaxY - wallMinY + 1)));
-				VertexConsumer tvc = vertexConsumers.getBuffer(RenderLayer.getText(VIDEO_TEX_ID));
-				int fullBright = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+				VertexConsumer tvc = vertexConsumers.getBuffer(FixtureRenderUtils.textLayer(VIDEO_TEX_ID));
+				int fullBright = 0x00F000F0;
 				int alphaByte = Math.max(10, Math.min(255, Math.round(250 * dim)));
-				tvc.vertex(m, 0.0f, 0.0f, -0.005f).color(255, 255, 255, alphaByte).texture(u0, v1).light(fullBright);
-				tvc.vertex(m, 0.0f, 1.0f, -0.005f).color(255, 255, 255, alphaByte).texture(u0, v0).light(fullBright);
-				tvc.vertex(m, 1.0f, 1.0f, -0.005f).color(255, 255, 255, alphaByte).texture(u1, v0).light(fullBright);
-				tvc.vertex(m, 1.0f, 0.0f, -0.005f).color(255, 255, 255, alphaByte).texture(u1, v1).light(fullBright);
-				matrices.pop();
+				FixtureRenderUtils.vUv(tvc, m, 0.0f, 0.0f, -0.005f, 255, 255, 255, alphaByte, u0, v1, fullBright);
+				FixtureRenderUtils.vUv(tvc, m, 0.0f, 1.0f, -0.005f, 255, 255, 255, alphaByte, u0, v0, fullBright);
+				FixtureRenderUtils.vUv(tvc, m, 1.0f, 1.0f, -0.005f, 255, 255, 255, alphaByte, u1, v0, fullBright);
+				FixtureRenderUtils.vUv(tvc, m, 1.0f, 0.0f, -0.005f, 255, 255, 255, alphaByte, u1, v1, fullBright);
+				matrices.popPose();
 				return;
 			}
 		}
@@ -320,30 +442,30 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 			if (alpha > 0.02f) {
 				drawQuad(vc, m, 0.0f, 0.0f, 1.0f, 1.0f, -0.005f, r, g, b, alpha);
 			}
-			matrices.pop();
+			matrices.popPose();
 			return;
 		}
 
 		// High-Resolution shared GPU procedural texture (1 single quad per block!)
 		ensureProcTextureUpdated(nowMs, pattern, t, aspect, TmrwQualityConfig.get().ledWallQuality);
-		if (procTex != null) {
+		if (hasProcTex()) {
 			float u0 = (float) ((bx - wallMinX) / Math.max(1.0, (double) (wallMaxX - wallMinX + 1)));
 			float u1 = (float) ((bx + 1 - wallMinX) / Math.max(1.0, (double) (wallMaxX - wallMinX + 1)));
 			float v0 = (float) ((wallMaxY - by) / Math.max(1.0, (double) (wallMaxY - wallMinY + 1)));
 			float v1 = (float) ((wallMaxY - by + 1) / Math.max(1.0, (double) (wallMaxY - wallMinY + 1)));
-			VertexConsumer tvc = vertexConsumers.getBuffer(RenderLayer.getText(PROC_TEX_ID));
-			int fullBright = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+			VertexConsumer tvc = vertexConsumers.getBuffer(FixtureRenderUtils.textLayer(PROC_TEX_ID));
+			int fullBright = 0x00F000F0;
 			int rB = Math.max(0, Math.min(255, Math.round(r * 255.0f)));
 			int gB = Math.max(0, Math.min(255, Math.round(g * 255.0f)));
 			int bB = Math.max(0, Math.min(255, Math.round(b * 255.0f)));
 			int aB = Math.max(10, Math.min(255, Math.round(Math.min(0.96f, 0.92f * dim) * 255.0f)));
-			tvc.vertex(m, 0.0f, 0.0f, -0.005f).color(rB, gB, bB, aB).texture(u0, v1).light(fullBright);
-			tvc.vertex(m, 0.0f, 1.0f, -0.005f).color(rB, gB, bB, aB).texture(u0, v0).light(fullBright);
-			tvc.vertex(m, 1.0f, 1.0f, -0.005f).color(rB, gB, bB, aB).texture(u1, v0).light(fullBright);
-			tvc.vertex(m, 1.0f, 0.0f, -0.005f).color(rB, gB, bB, aB).texture(u1, v1).light(fullBright);
+			FixtureRenderUtils.vUv(tvc, m, 0.0f, 0.0f, -0.005f, rB, gB, bB, aB, u0, v1, fullBright);
+			FixtureRenderUtils.vUv(tvc, m, 0.0f, 1.0f, -0.005f, rB, gB, bB, aB, u0, v0, fullBright);
+			FixtureRenderUtils.vUv(tvc, m, 1.0f, 1.0f, -0.005f, rB, gB, bB, aB, u1, v0, fullBright);
+			FixtureRenderUtils.vUv(tvc, m, 1.0f, 0.0f, -0.005f, rB, gB, bB, aB, u1, v1, fullBright);
 		}
 
-		matrices.pop();
+		matrices.popPose();
 	}
 
 	private static float smoothstep(double edge0, double edge1, double x) {
@@ -557,14 +679,14 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 			float x0, float y0, float x1, float y1, float z,
 			float r, float g, float b, float alpha
 	) {
-		vc.vertex(m, x0, y0, z).color(r, g, b, alpha);
-		vc.vertex(m, x0, y1, z).color(r, g, b, alpha);
-		vc.vertex(m, x1, y1, z).color(r, g, b, alpha);
-		vc.vertex(m, x1, y0, z).color(r, g, b, alpha);
+		FixtureRenderUtils.v(vc, m, x0, y0, z, r, g, b, alpha);
+		FixtureRenderUtils.v(vc, m, x0, y1, z, r, g, b, alpha);
+		FixtureRenderUtils.v(vc, m, x1, y1, z, r, g, b, alpha);
+		FixtureRenderUtils.v(vc, m, x1, y0, z, r, g, b, alpha);
 	}
 
 	@Override
-	public int getRenderDistance() {
+	public int getViewDistance() {
 		return TmrwQualityConfig.get().renderDistance;
 	}
 }

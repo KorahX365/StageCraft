@@ -4,28 +4,58 @@ import com.tmrwcraft.TmrwCraftClientMod;
 import com.tmrwcraft.block.LedBarBlock;
 import com.tmrwcraft.client.TmrwQualityConfig;
 import com.tmrwcraft.dmx.DmxUniverse;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
+//? if <1.21.11 {
+import net.minecraft.client.renderer.RenderType;
+//?}
+import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if <1.21.9 {
+import net.minecraft.client.renderer.MultiBufferSource;
+//?}
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import com.mojang.blaze3d.vertex.PoseStack;
 import org.joml.Matrix4f;
 
 /**
  * Renders a glowing RGB LED Wash Bar with upward wash glow.
  * DMX (5ch): Dimmer, R, G, B, Strobe.
  */
+//? if >=1.21.9 {
+/*public class LedBarBlockEntityRenderer implements BlockEntityRenderer<LedBarBlock.LedBarBlockEntity, FixtureRenderUtils.CompatRenderState<LedBarBlock.LedBarBlockEntity>> {
+*///?} else {
 public class LedBarBlockEntityRenderer implements BlockEntityRenderer<LedBarBlock.LedBarBlockEntity> {
-	public LedBarBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
+//?}
+	public LedBarBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
+	}
+
+//? if >=1.21.9 {
+	/*@Override
+	public FixtureRenderUtils.CompatRenderState<LedBarBlock.LedBarBlockEntity> createRenderState() {
+		return new FixtureRenderUtils.CompatRenderState<>();
 	}
 
 	@Override
-	public void render(
+	public void extractRenderState(LedBarBlock.LedBarBlockEntity be, FixtureRenderUtils.CompatRenderState<LedBarBlock.LedBarBlockEntity> state, float tickDelta, net.minecraft.world.phys.Vec3 cam, net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay crumbling) {
+		state.be = be;
+		state.tickDelta = tickDelta;
+	}
+
+	@Override
+	public void submit(FixtureRenderUtils.CompatRenderState<LedBarBlock.LedBarBlockEntity> state, PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector collector, net.minecraft.client.renderer.state.CameraRenderState camera) {
+		FixtureRenderUtils.submitCompat(state, matrices, collector, this::renderCompat);
+	}
+*///?} else {
+	@Override
+	public void render(LedBarBlock.LedBarBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+		renderCompat(entity, tickDelta, matrices, vertexConsumers::getBuffer, light, overlay);
+	}
+//?}
+
+	private void renderCompat(
 			LedBarBlock.LedBarBlockEntity entity,
 			float tickDelta,
-			MatrixStack matrices,
-			VertexConsumerProvider vertexConsumers,
+			PoseStack matrices,
+			FixtureRenderUtils.CompatBufferSource vertexConsumers,
 			int light,
 			int overlay
 	) {
@@ -48,36 +78,41 @@ public class LedBarBlockEntityRenderer implements BlockEntityRenderer<LedBarBloc
 		if (intensity <= 0.01f || (r <= 0.01f && g <= 0.01f && b <= 0.01f)) {
 			return;
 		}
-		var player = net.minecraft.client.MinecraftClient.getInstance().player;
-		double distSq = player != null ? player.squaredDistanceTo(entity.getPos().getX() + 0.5, entity.getPos().getY() + 0.5, entity.getPos().getZ() + 0.5) : 0.0;
+		var player = net.minecraft.client.Minecraft.getInstance().player;
+		double distSq = player != null ? player.distanceToSqr(entity.getBlockPos().getX() + 0.5, entity.getBlockPos().getY() + 0.5, entity.getBlockPos().getZ() + 0.5) : 0.0;
 		int maxD = TmrwQualityConfig.get().renderDistance;
 		if (distSq > (double) maxD * maxD) {
 			return;
 		}
 
-		matrices.push();
+		matrices.pushPose();
 		VertexConsumer vc = vertexConsumers.getBuffer(FixtureRenderUtils.BEAM_RENDER_LAYER);
-		Matrix4f m = matrices.peek().getPositionMatrix();
+		Matrix4f m = matrices.last().pose();
 		float a = Math.min(0.95f, 0.90f * intensity);
 
 		// Glowing LED bar strip + soft upward wash fin
-		vc.vertex(m, 0.02f, 0.27f, 0.30f).color(r, g, b, a);
-		vc.vertex(m, 0.98f, 0.27f, 0.30f).color(r, g, b, a);
-		vc.vertex(m, 0.98f, 0.27f, 0.70f).color(r, g, b, a);
-		vc.vertex(m, 0.02f, 0.27f, 0.70f).color(r, g, b, a);
+		FixtureRenderUtils.v(vc, m, 0.02f, 0.27f, 0.30f, r, g, b, a);
+		FixtureRenderUtils.v(vc, m, 0.98f, 0.27f, 0.30f, r, g, b, a);
+		FixtureRenderUtils.v(vc, m, 0.98f, 0.27f, 0.70f, r, g, b, a);
+		FixtureRenderUtils.v(vc, m, 0.02f, 0.27f, 0.70f, r, g, b, a);
 
 		if (distSq < 3600.0) {
 			// Subtle upward architectural wash sheet (1.8 blocks, soft alpha)
-			vc.vertex(m, 0.0f, 0.27f, 0.50f).color(r, g, b, a * 0.28f);
-			vc.vertex(m, 1.0f, 0.27f, 0.50f).color(r, g, b, a * 0.28f);
-			vc.vertex(m, 1.08f, 1.85f, 0.50f).color(r, g, b, 0.0f);
-			vc.vertex(m, -0.08f, 1.85f, 0.50f).color(r, g, b, 0.0f);
+			FixtureRenderUtils.v(vc, m, 0.0f, 0.27f, 0.50f, r, g, b, a * 0.28f);
+			FixtureRenderUtils.v(vc, m, 1.0f, 0.27f, 0.50f, r, g, b, a * 0.28f);
+			FixtureRenderUtils.v(vc, m, 1.08f, 1.85f, 0.50f, r, g, b, 0.0f);
+			FixtureRenderUtils.v(vc, m, -0.08f, 1.85f, 0.50f, r, g, b, 0.0f);
 		}
-		matrices.pop();
+		matrices.popPose();
 	}
 
+//? if >=1.21.9 {
+	/*@Override
+	public boolean shouldRenderOffScreen() {
+*///?} else {
 	@Override
-	public boolean rendersOutsideBoundingBox(LedBarBlock.LedBarBlockEntity blockEntity) {
+	public boolean shouldRenderOffScreen(LedBarBlock.LedBarBlockEntity blockEntity) {
+//?}
 		return true;
 	}
 }

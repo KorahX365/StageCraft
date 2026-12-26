@@ -10,6 +10,9 @@ import com.tmrwcraft.dmx.StandaloneShowEngine;
 import com.tmrwcraft.net.ClockSyncRequestPayload;
 import com.tmrwcraft.net.ClockSyncResponsePayload;
 import com.tmrwcraft.net.SetFixtureDmxPayload;
+//? if <1.20.5 {
+/*import com.tmrwcraft.net.TmrwNetwork;
+*///?}
 import com.tmrwcraft.net.TmrwNetwork;
 import com.tmrwcraft.registry.TmrwBlocks;
 import com.tmrwcraft.telemetry.StageCraftTelemetry;
@@ -43,6 +46,13 @@ public class TmrwCraftMod implements ModInitializer {
 		TmrwBlocks.register();
 		TmrwNetwork.registerPayloads();
 
+		try {
+			if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("hopline")) {
+				Class.forName("dev.hopline.api.udp.HoplineUdpTunnels").getMethod("enableStageCraftDefaults").invoke(null);
+			}
+		} catch (Throwable ignored) {
+		}
+
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 				TmrwCommand.register(dispatcher)
 		);
@@ -67,10 +77,11 @@ public class TmrwCraftMod implements ModInitializer {
 		});
 
 		ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> {
-			CrowdVoteManager.handleChatVote(sender, message.getContent().getString());
+			CrowdVoteManager.handleChatVote(sender, message.decoratedContent().getString());
 			return true;
 		});
 
+//? if >=1.20.5 {
 		ServerPlayNetworking.registerGlobalReceiver(ClockSyncRequestPayload.ID, (payload, context) -> {
 			long recvMs = DMX_MANAGER.getClock().nowMs();
 			long sendMs = DMX_MANAGER.getClock().nowMs();
@@ -81,11 +92,29 @@ public class TmrwCraftMod implements ModInitializer {
 
 		ServerPlayNetworking.registerGlobalReceiver(SetFixtureDmxPayload.ID, (payload, context) ->
 				context.server().execute(() -> {
-					if (context.player().hasPermissionLevel(2)
-							&& context.player().getWorld().getBlockEntity(payload.pos()) instanceof DmxFixtureBlockEntity be) {
+					if (com.tmrwcraft.command.TmrwRoles.hasOp(context.player().createCommandSourceStack())
+							&& context.player().level().getBlockEntity(payload.pos()) instanceof DmxFixtureBlockEntity be) {
 						be.setDmxConfig(payload.universe(), payload.startAddress());
 					}
 				})
 		);
+//?} else {
+		/*ServerPlayNetworking.registerGlobalReceiver(ClockSyncRequestPayload.CHANNEL, (server, player, handler, buf, responseSender) -> {
+			ClockSyncRequestPayload payload = ClockSyncRequestPayload.read(buf);
+			long recvMs = DMX_MANAGER.getClock().nowMs();
+			long sendMs = DMX_MANAGER.getClock().nowMs();
+			TmrwNetwork.sendToPlayer(player, new ClockSyncResponsePayload(payload.clientSendMs(), recvMs, sendMs));
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(SetFixtureDmxPayload.CHANNEL, (server, player, handler, buf, responseSender) -> {
+			SetFixtureDmxPayload payload = SetFixtureDmxPayload.read(buf);
+			server.execute(() -> {
+				if (player.hasPermissions(2)
+						&& player.level().getBlockEntity(payload.pos()) instanceof DmxFixtureBlockEntity be) {
+					be.setDmxConfig(payload.universe(), payload.startAddress());
+				}
+			});
+		});
+*///?}
 	}
 }

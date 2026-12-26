@@ -3,7 +3,7 @@ package com.tmrwcraft.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.file.Files;
@@ -39,7 +39,7 @@ public final class TmrwQualityConfig {
 
 	public Preset preset = Preset.HIGH;
 	public int beamRenderPercent = 100;      // 25..100 (% of Moving Head volumetric cones drawn)
-	public boolean raycastsEnabled = true;   // World raycast for beam clipping
+	public boolean raycastsEnabled = true;   // Level raycast for beam clipping
 	public boolean floorFootprints = true;   // Elliptical light spots on floor/walls
 	public int laserBeamsMax = 7;            // 1, 3, 5, or 7 beams per laser projector
 	public boolean particlesEnabled = true;  // Pyro/Confetti/Bubble/Snow particles
@@ -157,13 +157,13 @@ public final class TmrwQualityConfig {
 		}
 	}
 
-	public static String currentWorldKey(MinecraftClient client) {
+	public static String currentWorldKey(Minecraft client) {
 		if (client == null) return null;
-		if (client.isInSingleplayer() && client.getServer() != null) {
-			return "sp:" + client.getServer().getSaveProperties().getLevelName();
+		if (client.isLocalServer() && client.getSingleplayerServer() != null) {
+			return "sp:" + client.getSingleplayerServer().getWorldData().getLevelName();
 		}
-		if (client.getCurrentServerEntry() != null) {
-			return "mp:" + client.getCurrentServerEntry().address.toLowerCase(Locale.ROOT);
+		if (client.getCurrentServer() != null) {
+			return "mp:" + client.getCurrentServer().ip.toLowerCase(Locale.ROOT);
 		}
 		return "sp:default";
 	}

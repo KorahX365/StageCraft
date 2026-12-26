@@ -1,8 +1,8 @@
 package com.tmrwcraft.block;
 
 import com.tmrwcraft.registry.TmrwBlocks;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
 
 /**
  * Moving Head fixture (7ch): Pan, Tilt, Dimmer, R, G, B, Strobe.

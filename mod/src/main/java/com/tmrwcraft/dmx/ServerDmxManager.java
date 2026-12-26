@@ -4,12 +4,13 @@ import com.tmrwcraft.TmrwCraftMod;
 import com.tmrwcraft.command.StageBuilder;
 import com.tmrwcraft.net.AudioSyncPayload;
 import com.tmrwcraft.net.DmxFramePayload;
+import com.tmrwcraft.net.TmrwNetwork;
 import com.tmrwcraft.net.VideoFramePayload;
 import com.tmrwcraft.sync.MasterClock;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.BlockPos;
 
 import java.net.SocketException;
 import java.util.Map;
@@ -65,8 +66,8 @@ public final class ServerDmxManager {
 			if (srv == null) return;
 			VideoFramePayload payload = new VideoFramePayload(w, h, active, rgb);
 			srv.execute(() -> {
-				for (ServerPlayerEntity player : srv.getPlayerManager().getPlayerList()) {
-					ServerPlayNetworking.send(player, payload);
+				for (ServerPlayer player : srv.getPlayerList().getPlayers()) {
+					TmrwNetwork.sendToPlayer(player, payload);
 				}
 			});
 		});
@@ -78,11 +79,11 @@ public final class ServerDmxManager {
 			this.lastAudioUrl = url;
 			this.lastAudioSongMs = songMs;
 			this.lastAudioServerMs = now;
-			BlockPos origin = StageBuilder.getLastStageOrigin(srv.getOverworld());
+			BlockPos origin = StageBuilder.getLastStageOrigin(srv.overworld());
 			AudioSyncPayload payload = new AudioSyncPayload(playing, url, songMs, now, origin);
 			srv.execute(() -> {
-				for (ServerPlayerEntity player : srv.getPlayerManager().getPlayerList()) {
-					ServerPlayNetworking.send(player, payload);
+				for (ServerPlayer player : srv.getPlayerList().getPlayers()) {
+					TmrwNetwork.sendToPlayer(player, payload);
 				}
 			});
 		});
@@ -152,10 +153,10 @@ public final class ServerDmxManager {
 	/**
 	 * Sends current DMX state to a newly joined player.
 	 */
-	public void sendInitialState(ServerPlayerEntity player) {
+	public void sendInitialState(ServerPlayer player) {
 		long now = clock.nowMs();
 		for (Map.Entry<Integer, DmxUniverse> entry : universes.entrySet()) {
-			ServerPlayNetworking.send(player, new DmxFramePayload(
+			TmrwNetwork.sendToPlayer(player, new DmxFramePayload(
 					entry.getKey(),
 					now,
 					entry.getValue().snapshot()
@@ -163,8 +164,8 @@ public final class ServerDmxManager {
 		}
 		if (lastAudioPlaying && !lastAudioUrl.isEmpty()) {
 			long estSongMs = lastAudioSongMs + Math.max(0L, now - lastAudioServerMs);
-			BlockPos origin = StageBuilder.getLastStageOrigin(player.getServerWorld());
-			ServerPlayNetworking.send(player, new AudioSyncPayload(true, lastAudioUrl, estSongMs, now, origin));
+			BlockPos origin = StageBuilder.getLastStageOrigin((net.minecraft.server.level.ServerLevel) player.level());
+			TmrwNetwork.sendToPlayer(player, new AudioSyncPayload(true, lastAudioUrl, estSongMs, now, origin));
 		}
 	}
 
@@ -189,8 +190,8 @@ public final class ServerDmxManager {
 		lastBroadcastData.put(universeId, snapshot);
 		DmxFramePayload payload = new DmxFramePayload(universeId, now, snapshot);
 		srv.execute(() -> {
-			for (ServerPlayerEntity player : srv.getPlayerManager().getPlayerList()) {
-				ServerPlayNetworking.send(player, payload);
+			for (ServerPlayer player : srv.getPlayerList().getPlayers()) {
+				TmrwNetwork.sendToPlayer(player, payload);
 			}
 		});
 	}

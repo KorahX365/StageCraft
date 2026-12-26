@@ -1,28 +1,37 @@
 package com.tmrwcraft.block;
 
+//? if >=1.21.6 {
+/*import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+*///?}
+//? if >=1.20.5 && <26.3 {
 import com.mojang.serialization.MapCodec;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockEntityProvider;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.HorizontalFacingBlock;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.state.StateManager;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
+//?}
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+//? if >=1.20.5 {
+import net.minecraft.core.HolderLookup;
+//?}
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -30,54 +39,63 @@ import java.util.function.Consumer;
 /**
  * PTZ Stage Camera block with configurable Camera ID, Yaw, Pitch, FOV/Zoom, and Brightness.
  */
-public class StageCameraBlock extends HorizontalFacingBlock implements BlockEntityProvider {
-	public static final MapCodec<StageCameraBlock> CODEC = createCodec(StageCameraBlock::new);
-	private static final VoxelShape SHAPE = Block.createCuboidShape(3, 2, 3, 13, 12, 13);
+public class StageCameraBlock extends HorizontalDirectionalBlock implements EntityBlock {
+//? if >=1.20.5 && <26.3 {
+	public static final MapCodec<StageCameraBlock> CODEC = simpleCodec(StageCameraBlock::new);
+//?}
+	private static final VoxelShape SHAPE = Block.box(3, 2, 3, 13, 12, 13);
 	public static Consumer<StageCameraBlockEntity> clientOpenCameraHook;
 	public static Consumer<StageCameraBlockEntity> clientRegisterHook;
 
-	public StageCameraBlock(Settings settings) {
-		super(settings);
-		setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
+	public StageCameraBlock(Properties properties) {
+		super(properties);
+		registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
 	}
 
+//? if >=1.20.5 && <26.3 {
 	@Override
-	protected MapCodec<? extends HorizontalFacingBlock> getCodec() {
+	protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
 		return CODEC;
 	}
+//?}
 
 	@Override
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING);
 	}
 
 	@Override
-	public BlockState getPlacementState(ItemPlacementContext ctx) {
-		return getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+		return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
 	}
 
 	@Override
-	protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos worldPosition, CollisionContext context) {
 		return SHAPE;
 	}
 
 	@Override
-	protected BlockRenderType getRenderType(BlockState state) {
-		return BlockRenderType.MODEL;
+	public RenderShape getRenderShape(BlockState state) {
+		return RenderShape.MODEL;
 	}
 
 	@Nullable
 	@Override
-	public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-		return new StageCameraBlockEntity(pos, state);
+	public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState state) {
+		return new StageCameraBlockEntity(worldPosition, state);
 	}
 
+//? if >=1.20.5 {
 	@Override
-	protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
-		if (world.isClient && world.getBlockEntity(pos) instanceof StageCameraBlockEntity be && clientOpenCameraHook != null) {
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos worldPosition, Player player, BlockHitResult hit) {
+//?} else {
+	/*@Override
+	public InteractionResult use(BlockState state, Level level, BlockPos worldPosition, Player player, InteractionHand hand, BlockHitResult hit) {
+*///?}
+		if (level.isClientSide && level.getBlockEntity(worldPosition) instanceof StageCameraBlockEntity be && clientOpenCameraHook != null) {
 			clientOpenCameraHook.accept(be);
 		}
-		return ActionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 
 	public static class StageCameraBlockEntity extends BlockEntity {
@@ -87,13 +105,13 @@ public class StageCameraBlock extends HorizontalFacingBlock implements BlockEnti
 		private float fov = 70.0f;
 		private float brightness = 1.0f;
 
-		public StageCameraBlockEntity(BlockPos pos, BlockState state) {
-			super(com.tmrwcraft.registry.TmrwBlocks.STAGE_CAMERA_BLOCK_ENTITY, pos, state);
+		public StageCameraBlockEntity(BlockPos worldPosition, BlockState state) {
+			super(com.tmrwcraft.registry.TmrwBlocks.STAGE_CAMERA_BLOCK_ENTITY, worldPosition, state);
 		}
 
 		public int getCamId() { return camId; }
-		public float getYaw() { return yaw; }
-		public float getPitch() { return pitch; }
+		public float getYRot() { return yaw; }
+		public float getXRot() { return pitch; }
 		public float getFov() { return fov; }
 		public float getBrightness() { return brightness; }
 
@@ -103,15 +121,47 @@ public class StageCameraBlock extends HorizontalFacingBlock implements BlockEnti
 			this.pitch = Math.max(-89.0f, Math.min(89.0f, pitch));
 			this.fov = Math.max(20.0f, Math.min(110.0f, fov));
 			this.brightness = Math.max(0.5f, Math.min(2.0f, brightness));
-			markDirty();
-			if (world != null && !world.isClient) {
-				world.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_ALL);
+			setChanged();
+			if (level != null && !level.isClientSide) {
+				level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
 			}
 		}
 
 		@Override
-		protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-			super.writeNbt(nbt, registryLookup);
+		public void setLevel(Level level) {
+			super.setLevel(level);
+			if (level != null && level.isClientSide && clientRegisterHook != null) {
+				clientRegisterHook.accept(this);
+			}
+		}
+
+//? if >=1.21.6 {
+		/*@Override
+		protected void saveAdditional(ValueOutput out) {
+			super.saveAdditional(out);
+			out.putInt("camId", camId);
+			out.putFloat("yaw", yaw);
+			out.putFloat("pitch", pitch);
+			out.putFloat("fov", fov);
+			out.putFloat("brightness", brightness);
+		}
+
+		@Override
+		protected void loadAdditional(ValueInput in) {
+			super.loadAdditional(in);
+			camId = Math.max(1, Math.min(8, in.getIntOr("camId", 1)));
+			yaw = in.getFloatOr("yaw", 0.0f);
+			pitch = in.getFloatOr("pitch", 0.0f);
+			fov = in.getFloatOr("fov", 70.0f);
+			brightness = in.getFloatOr("brightness", 1.0f);
+			if (level != null && level.isClientSide && clientRegisterHook != null) {
+				clientRegisterHook.accept(this);
+			}
+		}
+*///?} else if >=1.20.5 {
+		@Override
+		protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+			super.saveAdditional(nbt, registryLookup);
 			nbt.putInt("camId", camId);
 			nbt.putFloat("yaw", yaw);
 			nbt.putFloat("pitch", pitch);
@@ -120,35 +170,63 @@ public class StageCameraBlock extends HorizontalFacingBlock implements BlockEnti
 		}
 
 		@Override
-		public void setWorld(World world) {
-			super.setWorld(world);
-			if (world != null && world.isClient && clientRegisterHook != null) {
-				clientRegisterHook.accept(this);
-			}
-		}
-
-		@Override
-		protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-			super.readNbt(nbt, registryLookup);
+		protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+			super.loadAdditional(nbt, registryLookup);
 			camId = nbt.contains("camId") ? Math.max(1, Math.min(8, nbt.getInt("camId"))) : 1;
 			yaw = nbt.getFloat("yaw");
 			pitch = nbt.getFloat("pitch");
 			fov = nbt.contains("fov") ? nbt.getFloat("fov") : 70.0f;
 			brightness = nbt.contains("brightness") ? nbt.getFloat("brightness") : 1.0f;
-			if (world != null && world.isClient && clientRegisterHook != null) {
+			if (level != null && level.isClientSide && clientRegisterHook != null) {
 				clientRegisterHook.accept(this);
 			}
 		}
+//?} else {
+		/*@Override
+		protected void saveAdditional(CompoundTag nbt) {
+			super.saveAdditional(nbt);
+			nbt.putInt("camId", camId);
+			nbt.putFloat("yaw", yaw);
+			nbt.putFloat("pitch", pitch);
+			nbt.putFloat("fov", fov);
+			nbt.putFloat("brightness", brightness);
+		}
+
+		@Override
+		public void load(CompoundTag nbt) {
+			super.load(nbt);
+			camId = nbt.contains("camId") ? Math.max(1, Math.min(8, nbt.getInt("camId"))) : 1;
+			yaw = nbt.getFloat("yaw");
+			pitch = nbt.getFloat("pitch");
+			fov = nbt.contains("fov") ? nbt.getFloat("fov") : 70.0f;
+			brightness = nbt.contains("brightness") ? nbt.getFloat("brightness") : 1.0f;
+			if (level != null && level.isClientSide && clientRegisterHook != null) {
+				clientRegisterHook.accept(this);
+			}
+		}
+*///?}
 
 		@Nullable
 		@Override
-		public Packet<ClientPlayPacketListener> toUpdatePacket() {
-			return BlockEntityUpdateS2CPacket.create(this);
+		public Packet<ClientGamePacketListener> getUpdatePacket() {
+			return ClientboundBlockEntityDataPacket.create(this);
 		}
 
-		@Override
-		public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
-			return createNbt(registryLookup);
+//? if >=26.4 {
+		/*@Override
+		public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registryLookup) {
+			return saveWithoutMetadata(registryLookup);
 		}
+*///?} else if >=1.20.5 {
+		@Override
+		public CompoundTag getUpdateTag(HolderLookup.Provider registryLookup) {
+			return saveWithoutMetadata(registryLookup);
+		}
+//?} else {
+		/*@Override
+		public CompoundTag getUpdateTag() {
+			return saveWithoutMetadata();
+		}
+*///?}
 	}
 }

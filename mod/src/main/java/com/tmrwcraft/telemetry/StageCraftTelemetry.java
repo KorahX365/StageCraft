@@ -117,7 +117,7 @@ public final class StageCraftTelemetry {
 		if (!enabled) return;
 		tickCount++;
 		// Every 5 minutes (6000 ticks)
-		if (tickCount % 6000 == 0 && server.getPlayerManager().getCurrentPlayerCount() > 0) {
+		if (tickCount % 6000 == 0 && server.getPlayerList().getPlayerCount() > 0) {
 			int mins = (int) Math.max(1, (System.currentTimeMillis() - lastFlushMs) / 60_000L);
 			flushAsync(mins);
 		}
@@ -140,7 +140,11 @@ public final class StageCraftTelemetry {
 				.getModContainer("stagecraft")
 				.map(c -> c.getMetadata().getVersion().getFriendlyString())
 				.orElse("1.0.0");
-		String mcVer = SharedConstants.getGameVersion().getName();
+//? if >=1.21.6 {
+		/*String mcVer = SharedConstants.getCurrentVersion().name();
+*///?} else {
+		String mcVer = SharedConstants.getCurrentVersion().getName();
+//?}
 
 		JsonObject body = new JsonObject();
 		body.addProperty("install_id", installId);

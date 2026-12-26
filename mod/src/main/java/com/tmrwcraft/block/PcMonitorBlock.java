@@ -1,28 +1,37 @@
 package com.tmrwcraft.block;
 
+//? if >=1.21.6 {
+/*import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+*///?}
+//? if >=1.20.5 && <26.3 {
 import com.mojang.serialization.MapCodec;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockEntityProvider;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.HorizontalFacingBlock;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.state.StateManager;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
+//?}
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+//? if >=1.20.5 {
+import net.minecraft.core.HolderLookup;
+//?}
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -30,58 +39,67 @@ import java.util.function.Consumer;
 /**
  * FOH PC Monitor block for previewing Stage Cameras and toggling NDI output.
  */
-public class PcMonitorBlock extends HorizontalFacingBlock implements BlockEntityProvider {
-	public static final MapCodec<PcMonitorBlock> CODEC = createCodec(PcMonitorBlock::new);
-	private static final VoxelShape SHAPE = Block.createCuboidShape(1, 0, 2, 15, 13, 14);
+public class PcMonitorBlock extends HorizontalDirectionalBlock implements EntityBlock {
+//? if >=1.20.5 && <26.3 {
+	public static final MapCodec<PcMonitorBlock> CODEC = simpleCodec(PcMonitorBlock::new);
+//?}
+	private static final VoxelShape SHAPE = Block.box(1, 0, 2, 15, 13, 14);
 	public static Consumer<PcMonitorBlockEntity> clientOpenMonitorHook;
 
-	public PcMonitorBlock(Settings settings) {
-		super(settings);
-		setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
+	public PcMonitorBlock(Properties properties) {
+		super(properties);
+		registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
 	}
 
+//? if >=1.20.5 && <26.3 {
 	@Override
-	protected MapCodec<? extends HorizontalFacingBlock> getCodec() {
+	protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
 		return CODEC;
 	}
+//?}
 
 	@Override
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING);
 	}
 
 	@Override
-	public BlockState getPlacementState(ItemPlacementContext ctx) {
-		return getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+		return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
 	}
 
 	@Override
-	protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos worldPosition, CollisionContext context) {
 		return SHAPE;
 	}
 
 	@Override
-	protected BlockRenderType getRenderType(BlockState state) {
-		return BlockRenderType.MODEL;
+	public RenderShape getRenderShape(BlockState state) {
+		return RenderShape.MODEL;
 	}
 
 	@Nullable
 	@Override
-	public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-		return new PcMonitorBlockEntity(pos, state);
+	public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState state) {
+		return new PcMonitorBlockEntity(worldPosition, state);
 	}
 
+//? if >=1.20.5 {
 	@Override
-	protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
-		return ActionResult.PASS;
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos worldPosition, Player player, BlockHitResult hit) {
+//?} else {
+	/*@Override
+	public InteractionResult use(BlockState state, Level level, BlockPos worldPosition, Player player, InteractionHand hand, BlockHitResult hit) {
+*///?}
+		return InteractionResult.PASS;
 	}
 
 	public static class PcMonitorBlockEntity extends BlockEntity {
 		private int selectedCam = 1;
 		private boolean ndiEnabled = false;
 
-		public PcMonitorBlockEntity(BlockPos pos, BlockState state) {
-			super(com.tmrwcraft.registry.TmrwBlocks.PC_MONITOR_BLOCK_ENTITY, pos, state);
+		public PcMonitorBlockEntity(BlockPos worldPosition, BlockState state) {
+			super(com.tmrwcraft.registry.TmrwBlocks.PC_MONITOR_BLOCK_ENTITY, worldPosition, state);
 		}
 
 		public int getSelectedCam() { return selectedCam; }
@@ -90,35 +108,77 @@ public class PcMonitorBlock extends HorizontalFacingBlock implements BlockEntity
 		public void setConfig(int selectedCam, boolean ndiEnabled) {
 			this.selectedCam = Math.max(1, Math.min(8, selectedCam));
 			this.ndiEnabled = ndiEnabled;
-			markDirty();
-			if (world != null && !world.isClient) {
-				world.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_ALL);
+			setChanged();
+			if (level != null && !level.isClientSide) {
+				level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
 			}
 		}
 
+//? if >=1.21.6 {
+		/*@Override
+		protected void saveAdditional(ValueOutput out) {
+			super.saveAdditional(out);
+			out.putInt("selectedCam", selectedCam);
+			out.putBoolean("ndiEnabled", ndiEnabled);
+		}
+
 		@Override
-		protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-			super.writeNbt(nbt, registryLookup);
+		protected void loadAdditional(ValueInput in) {
+			super.loadAdditional(in);
+			selectedCam = Math.max(1, Math.min(8, in.getIntOr("selectedCam", 1)));
+			ndiEnabled = in.getBooleanOr("ndiEnabled", false);
+		}
+*///?} else if >=1.20.5 {
+		@Override
+		protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+			super.saveAdditional(nbt, registryLookup);
 			nbt.putInt("selectedCam", selectedCam);
 			nbt.putBoolean("ndiEnabled", ndiEnabled);
 		}
 
 		@Override
-		protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-			super.readNbt(nbt, registryLookup);
+		protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+			super.loadAdditional(nbt, registryLookup);
 			selectedCam = nbt.contains("selectedCam") ? Math.max(1, Math.min(8, nbt.getInt("selectedCam"))) : 1;
 			ndiEnabled = nbt.getBoolean("ndiEnabled");
 		}
+//?} else {
+		/*@Override
+		protected void saveAdditional(CompoundTag nbt) {
+			super.saveAdditional(nbt);
+			nbt.putInt("selectedCam", selectedCam);
+			nbt.putBoolean("ndiEnabled", ndiEnabled);
+		}
+
+		@Override
+		public void load(CompoundTag nbt) {
+			super.load(nbt);
+			selectedCam = nbt.contains("selectedCam") ? Math.max(1, Math.min(8, nbt.getInt("selectedCam"))) : 1;
+			ndiEnabled = nbt.getBoolean("ndiEnabled");
+		}
+*///?}
 
 		@Nullable
 		@Override
-		public Packet<ClientPlayPacketListener> toUpdatePacket() {
-			return BlockEntityUpdateS2CPacket.create(this);
+		public Packet<ClientGamePacketListener> getUpdatePacket() {
+			return ClientboundBlockEntityDataPacket.create(this);
 		}
 
-		@Override
-		public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registryLookup) {
-			return createNbt(registryLookup);
+//? if >=26.4 {
+		/*@Override
+		public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registryLookup) {
+			return saveWithoutMetadata(registryLookup);
 		}
+*///?} else if >=1.20.5 {
+		@Override
+		public CompoundTag getUpdateTag(HolderLookup.Provider registryLookup) {
+			return saveWithoutMetadata(registryLookup);
+		}
+//?} else {
+		/*@Override
+		public CompoundTag getUpdateTag() {
+			return saveWithoutMetadata();
+		}
+*///?}
 	}
 }

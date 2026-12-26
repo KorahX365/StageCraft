@@ -1,12 +1,15 @@
 package com.tmrwcraft.command;
 
-import net.minecraft.scoreboard.ServerScoreboard;
-import net.minecraft.scoreboard.Team;
+import net.minecraft.server.ServerScoreboard;
+import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.commands.CommandSourceStack;
+//? if >=1.21.11 && <26.4 {
+/*import net.minecraft.commands.Commands;
+*///?}
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 
 import java.util.Collections;
 import java.util.Locale;
@@ -20,18 +23,18 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class TmrwRoles {
 	public enum Role {
-		NONE("", Formatting.WHITE),
-		FOH("§6§l[FOH] §r", Formatting.GOLD),
-		LIGHTING("§b[LIGHT] §r", Formatting.AQUA),
-		PYRO("§c[PYRO] §r", Formatting.RED),
-		AUDIO("§a[AUDIO] §r", Formatting.GREEN),
-		DJ("§d§l[DJ] §r", Formatting.LIGHT_PURPLE),
-		ARTIST("§e[ARTIST] §r", Formatting.YELLOW);
+		NONE("", ChatFormatting.WHITE),
+		FOH("§6§l[FOH] §r", ChatFormatting.GOLD),
+		LIGHTING("§b[LIGHT] §r", ChatFormatting.AQUA),
+		PYRO("§c[PYRO] §r", ChatFormatting.RED),
+		AUDIO("§a[AUDIO] §r", ChatFormatting.GREEN),
+		DJ("§d§l[DJ] §r", ChatFormatting.LIGHT_PURPLE),
+		ARTIST("§e[ARTIST] §r", ChatFormatting.YELLOW);
 
 		public final String prefix;
-		public final Formatting color;
+		public final ChatFormatting color;
 
-		Role(String prefix, Formatting color) {
+		Role(String prefix, ChatFormatting color) {
 			this.prefix = prefix;
 			this.color = color;
 		}
@@ -42,25 +45,29 @@ public final class TmrwRoles {
 	private TmrwRoles() {
 	}
 
-	public static void setRole(ServerPlayerEntity player, Role role) {
+	public static void setRole(ServerPlayer player, Role role) {
 		if (role == null || role == Role.NONE) {
-			ROLES.remove(player.getUuid());
+			ROLES.remove(player.getUUID());
 		} else {
-			ROLES.put(player.getUuid(), role);
+			ROLES.put(player.getUUID(), role);
 		}
 		applyTeamPrefix(player);
 	}
 
-	public static void applyTeamPrefix(ServerPlayerEntity player) {
+	public static void applyTeamPrefix(ServerPlayer player) {
+//? if >=1.21.11 {
+		/*MinecraftServer server = player.level().getServer();
+*///?} else {
 		MinecraftServer server = player.getServer();
+//?}
 		if (server == null) return;
 		ServerScoreboard sb = server.getScoreboard();
-		String entry = player.getNameForScoreboard();
+		String entry = player.getScoreboardName();
 
 		// Remove from any previous tmrw role team
-		Team current = sb.getScoreHolderTeam(entry);
+		PlayerTeam current = sb.getPlayersTeam(entry);
 		if (current != null && current.getName().startsWith("tmrw_")) {
-			sb.removeScoreHolderFromTeam(entry, current);
+			sb.removePlayerFromTeam(entry, current);
 		}
 
 		Role role = getRole(player);
@@ -68,22 +75,26 @@ public final class TmrwRoles {
 			return;
 		}
 		String teamName = "tmrw_" + role.name().toLowerCase(Locale.ROOT);
-		Team team = sb.getTeam(teamName);
+		PlayerTeam team = sb.getPlayerTeam(teamName);
 		if (team == null) {
-			team = sb.addTeam(teamName);
+			team = sb.addPlayerTeam(teamName);
 		}
-		team.setPrefix(Text.literal(role.prefix));
+		team.setPlayerPrefix(Component.literal(role.prefix));
+//? if >=26.2 {
+		/*team.setColor(java.util.Optional.of(net.minecraft.world.scores.TeamColor.valueOf(role.color.name())));
+*///?} else {
 		team.setColor(role.color);
-		sb.addScoreHolderToTeam(entry, team);
+//?}
+		sb.addPlayerToTeam(entry, team);
 	}
 
-	public static Role getRole(ServerPlayerEntity player) {
-		return ROLES.getOrDefault(player.getUuid(), Role.NONE);
+	public static Role getRole(ServerPlayer player) {
+		return ROLES.getOrDefault(player.getUUID(), Role.NONE);
 	}
 
 	public static boolean hasOnlineDj(MinecraftServer server) {
 		if (server == null) return false;
-		for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			if (getRole(p) == Role.DJ) {
 				return true;
 			}
@@ -103,11 +114,21 @@ public final class TmrwRoles {
 		}
 	}
 
-	public static boolean canControl(ServerCommandSource src, Role... allowed) {
-		if (src.hasPermissionLevel(2)) {
+	public static boolean hasOp(CommandSourceStack src) {
+//? if >=26.1 {
+		/*return src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+*///?} else if >=1.21.11 {
+		/*return Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(src);
+*///?} else {
+		return src.hasPermission(2);
+//?}
+	}
+
+	public static boolean canControl(CommandSourceStack src, Role... allowed) {
+		if (hasOp(src)) {
 			return true;
 		}
-		if (!(src.getEntity() instanceof ServerPlayerEntity player)) {
+		if (!(src.getEntity() instanceof ServerPlayer player)) {
 			return false;
 		}
 		Role r = getRole(player);

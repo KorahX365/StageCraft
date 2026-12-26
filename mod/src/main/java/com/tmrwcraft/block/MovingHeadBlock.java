@@ -1,28 +1,34 @@
 package com.tmrwcraft.block;
 
+//? if >=1.20.5 && <26.3 {
 import com.mojang.serialization.MapCodec;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.BlockWithEntity;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.util.math.BlockPos;
+//?}
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.core.BlockPos;
 
 /**
  * DMX-controlled Moving Head stage fixture.
  */
 public class MovingHeadBlock extends AbstractFixtureBlock {
-	public static final MapCodec<MovingHeadBlock> CODEC = createCodec(MovingHeadBlock::new);
+//? if >=1.20.5 && <26.3 {
+	public static final MapCodec<MovingHeadBlock> CODEC = simpleCodec(MovingHeadBlock::new);
+//?}
 
-	public MovingHeadBlock(Settings settings) {
-		super(settings);
+	public MovingHeadBlock(Properties properties) {
+		super(properties);
 	}
 
+//? if >=1.20.5 && <26.3 {
 	@Override
-	protected MapCodec<? extends BlockWithEntity> getCodec() {
+	protected MapCodec<? extends BaseEntityBlock> codec() {
 		return CODEC;
 	}
+//?}
 
 	@Override
-	public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new MovingHeadBlockEntity(pos, state);
 	}
 }

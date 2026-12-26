@@ -10,12 +10,12 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.tmrwcraft.TmrwCraftMod;
 import com.tmrwcraft.dmx.ServerDmxManager;
 import com.tmrwcraft.dmx.StandaloneShowEngine;
-import net.minecraft.command.argument.EntityArgumentType;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -105,21 +105,21 @@ public final class TmrwCommand {
 		t.start();
 	}
 
-	public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
-		dispatcher.register(CommandManager.literal("autodj")
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+		dispatcher.register(Commands.literal("autodj")
 				.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.DJ, TmrwRoles.Role.AUDIO, TmrwRoles.Role.LIGHTING))
-				.then(CommandManager.literal("stop")
+				.then(Commands.literal("stop")
 						.executes(ctx -> {
 							postConsoleStateAsync("{\"autodj\":false}");
-							ctx.getSource().getServer().getPlayerManager().broadcast(
-									Text.literal("§c[TmrwCraft AutoDJ] §fModo AutoDJ detenido."),
+							ctx.getSource().getServer().getPlayerList().broadcastSystemMessage(
+									Component.literal("§c[TmrwCraft AutoDJ] §fModo AutoDJ detenido."),
 									false
 							);
 							return 1;
 						}))
-				.then(CommandManager.argument("player", EntityArgumentType.player())
+				.then(Commands.argument("player", EntityArgument.player())
 						.executes(ctx -> {
-							ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
+							ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
 							var server = ctx.getSource().getServer();
 							String targetName = target.getName().getString();
 							Thread t = new Thread(() -> {
@@ -138,10 +138,10 @@ public final class TmrwCommand {
 									String msg = playing
 											? "§b[TmrwCraft AutoDJ] §fActivado (§e" + targetName + "§f) | Sonando: §a" + song + " §7(§b" + String.format(java.util.Locale.US, "%.1f", bpm) + " BPM§7)"
 											: "§e[TmrwCraft AutoDJ] §fActivado (§e" + targetName + "§f), pero Spotify está en pausa o sin música (§7" + song + "§f).";
-									server.execute(() -> server.getPlayerManager().broadcast(Text.literal(msg), false));
+									server.execute(() -> server.getPlayerList().broadcastSystemMessage(Component.literal(msg), false));
 								} catch (Exception ex) {
-									server.execute(() -> server.getPlayerManager().broadcast(
-											Text.literal("§c[TmrwCraft AutoDJ] §fError conectando con la consola en 127.0.0.1:8777"), false));
+									server.execute(() -> server.getPlayerList().broadcastSystemMessage(
+											Component.literal("§c[TmrwCraft AutoDJ] §fError conectando con la consola en 127.0.0.1:8777"), false));
 								}
 							}, "tmrwcraft-autodj-sync");
 							t.setDaemon(true);
@@ -149,227 +149,227 @@ public final class TmrwCommand {
 							return 1;
 						})));
 
-		var root = CommandManager.literal("stagecraft")
-				.then(CommandManager.literal("fx")
+		var root = Commands.literal("stagecraft")
+				.then(Commands.literal("fx")
 						.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.LIGHTING, TmrwRoles.Role.PYRO, TmrwRoles.Role.DJ))
-						.then(CommandManager.literal("wave").executes(ctx -> {
+						.then(Commands.literal("wave").executes(ctx -> {
 							StandaloneShowEngine.setMode(StandaloneShowEngine.Mode.WAVE);
-							ctx.getSource().sendFeedback(() -> Text.literal("§b[StageCraft FX] §fMode: §eWAVE"), true);
+							ctx.getSource().sendSuccess(() -> Component.literal("§b[StageCraft FX] §fMode: §eWAVE"), true);
 							return 1;
 						}))
-						.then(CommandManager.literal("rave").executes(ctx -> {
+						.then(Commands.literal("rave").executes(ctx -> {
 							StandaloneShowEngine.setMode(StandaloneShowEngine.Mode.RAVE);
-							ctx.getSource().sendFeedback(() -> Text.literal("§d[StageCraft FX] §fMode: §eRAVE LASERS"), true);
+							ctx.getSource().sendSuccess(() -> Component.literal("§d[StageCraft FX] §fMode: §eRAVE LASERS"), true);
 							return 1;
 						}))
-						.then(CommandManager.literal("chill").executes(ctx -> {
+						.then(Commands.literal("chill").executes(ctx -> {
 							StandaloneShowEngine.setMode(StandaloneShowEngine.Mode.CHILL);
-							ctx.getSource().sendFeedback(() -> Text.literal("§6[StageCraft FX] §fMode: §eCHILL WASH"), true);
+							ctx.getSource().sendSuccess(() -> Component.literal("§6[StageCraft FX] §fMode: §eCHILL WASH"), true);
 							return 1;
 						}))
-						.then(CommandManager.literal("rainbow").executes(ctx -> {
+						.then(Commands.literal("rainbow").executes(ctx -> {
 							StandaloneShowEngine.setMode(StandaloneShowEngine.Mode.RAINBOW);
-							ctx.getSource().sendFeedback(() -> Text.literal("§a[StageCraft FX] §fMode: §eRAINBOW SWEEP"), true);
+							ctx.getSource().sendSuccess(() -> Component.literal("§a[StageCraft FX] §fMode: §eRAINBOW SWEEP"), true);
 							return 1;
 						}))
-						.then(CommandManager.literal("blackout").executes(ctx -> {
+						.then(Commands.literal("blackout").executes(ctx -> {
 							StandaloneShowEngine.setMode(StandaloneShowEngine.Mode.BLACKOUT);
-							ctx.getSource().sendFeedback(() -> Text.literal("§c[StageCraft FX] §fBLACKOUT"), true);
+							ctx.getSource().sendSuccess(() -> Component.literal("§c[StageCraft FX] §fBLACKOUT"), true);
 							return 1;
 						}))
-						.then(CommandManager.literal("off").executes(ctx -> {
+						.then(Commands.literal("off").executes(ctx -> {
 							StandaloneShowEngine.resetAll(TmrwCraftMod.getDmxManager());
-							ctx.getSource().sendFeedback(() -> Text.literal("§e[StageCraft FX] §fStopped & DMX cleared."), true);
+							ctx.getSource().sendSuccess(() -> Component.literal("§e[StageCraft FX] §fStopped & DMX cleared."), true);
 							return 1;
 						}))
-						.then(CommandManager.literal("blinder").executes(ctx -> {
+						.then(Commands.literal("blinder").executes(ctx -> {
 							StandaloneShowEngine.triggerBlinder();
 							return 1;
 						}))
-						.then(CommandManager.literal("pyro").executes(ctx -> {
+						.then(Commands.literal("pyro").executes(ctx -> {
 							StandaloneShowEngine.triggerPyro();
 							return 1;
 						}))
-						.then(CommandManager.literal("sparks").executes(ctx -> {
+						.then(Commands.literal("sparks").executes(ctx -> {
 							StandaloneShowEngine.triggerSparks();
 							return 1;
 						}))
-						.then(CommandManager.literal("confetti").executes(ctx -> {
+						.then(Commands.literal("confetti").executes(ctx -> {
 							StandaloneShowEngine.triggerConfetti();
 							return 1;
 						}))
-						.then(CommandManager.literal("bpm")
-								.then(CommandManager.argument("bpm", IntegerArgumentType.integer(60, 200))
+						.then(Commands.literal("bpm")
+								.then(Commands.argument("bpm", IntegerArgumentType.integer(60, 200))
 										.executes(ctx -> {
 											int b = IntegerArgumentType.getInteger(ctx, "bpm");
 											StandaloneShowEngine.setBpm(b);
-											ctx.getSource().sendFeedback(() -> Text.literal("§b[StageCraft FX] §fBPM = §e" + b), true);
+											ctx.getSource().sendSuccess(() -> Component.literal("§b[StageCraft FX] §fBPM = §e" + b), true);
 											return 1;
 										}))))
-				.then(CommandManager.literal("stats")
-						.requires(src -> src.hasPermissionLevel(2))
-						.then(CommandManager.literal("on").executes(ctx -> {
+				.then(Commands.literal("stats")
+						.requires(TmrwRoles::hasOp)
+						.then(Commands.literal("on").executes(ctx -> {
 							com.tmrwcraft.telemetry.StageCraftTelemetry.setEnabled(true);
-							ctx.getSource().sendFeedback(() -> Text.literal("§a[StageCraft] §fAnonymous telemetry enabled."), true);
+							ctx.getSource().sendSuccess(() -> Component.literal("§a[StageCraft] §fAnonymous telemetry enabled."), true);
 							return 1;
 						}))
-						.then(CommandManager.literal("off").executes(ctx -> {
+						.then(Commands.literal("off").executes(ctx -> {
 							com.tmrwcraft.telemetry.StageCraftTelemetry.setEnabled(false);
-							ctx.getSource().sendFeedback(() -> Text.literal("§e[StageCraft] §fAnonymous telemetry disabled."), true);
+							ctx.getSource().sendSuccess(() -> Component.literal("§e[StageCraft] §fAnonymous telemetry disabled."), true);
 							return 1;
 						}))
 						.executes(ctx -> {
 							boolean on = com.tmrwcraft.telemetry.StageCraftTelemetry.isEnabled();
-							ctx.getSource().sendFeedback(() -> Text.literal("§b[StageCraft] §fTelemetry: " + (on ? "§aON" : "§cOFF") + " §7(/stagecraft stats on|off)"), false);
+							ctx.getSource().sendSuccess(() -> Component.literal("§b[StageCraft] §fTelemetry: " + (on ? "§aON" : "§cOFF") + " §7(/stagecraft stats on|off)"), false);
 							return 1;
 						}))
-				.then(CommandManager.literal("artnet")
+				.then(Commands.literal("artnet")
 						.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.LIGHTING, TmrwRoles.Role.AUDIO))
-						.then(CommandManager.literal("status")
+						.then(Commands.literal("status")
 								.executes(ctx -> {
 									String status = TmrwCraftMod.getDmxManager().getArtNetStatus();
-									ctx.getSource().sendFeedback(() -> Text.literal(status), false);
+									ctx.getSource().sendSuccess(() -> Component.literal(status), false);
 									return 1;
 								})))
-				.then(CommandManager.literal("role")
-						.requires(src -> src.hasPermissionLevel(2) || TmrwRoles.canControl(src, TmrwRoles.Role.FOH))
-						.then(CommandManager.literal("set")
-								.then(CommandManager.argument("player", EntityArgumentType.player())
-										.then(CommandManager.argument("role", StringArgumentType.word())
+				.then(Commands.literal("role")
+						.requires(src -> TmrwRoles.hasOp(src) || TmrwRoles.canControl(src, TmrwRoles.Role.FOH))
+						.then(Commands.literal("set")
+								.then(Commands.argument("player", EntityArgument.player())
+										.then(Commands.argument("role", StringArgumentType.word())
 												.executes(ctx -> {
-													ServerPlayerEntity p = EntityArgumentType.getPlayer(ctx, "player");
+													ServerPlayer p = EntityArgument.getPlayer(ctx, "player");
 													String raw = StringArgumentType.getString(ctx, "role");
 													TmrwRoles.Role role = TmrwRoles.parse(raw);
 													if (role == null) {
-														ctx.getSource().sendError(Text.literal("Roles válidos: foh, lighting, pyro, audio, dj, artist, none"));
+														ctx.getSource().sendFailure(Component.literal("Roles válidos: foh, lighting, pyro, audio, dj, artist, none"));
 														return 0;
 													}
 													TmrwRoles.setRole(p, role);
-													ctx.getSource().sendFeedback(() -> Text.literal("§a[TmrwCraft] §fRol de §e" + p.getName().getString() + " §f= §b" + role.name()), true);
+													ctx.getSource().sendSuccess(() -> Component.literal("§a[TmrwCraft] §fRol de §e" + p.getName().getString() + " §f= §b" + role.name()), true);
 													return 1;
 												}))))
-						.then(CommandManager.literal("list")
+						.then(Commands.literal("list")
 								.executes(ctx -> {
 									var entries = TmrwRoles.all();
 									if (entries.isEmpty()) {
-										ctx.getSource().sendFeedback(() -> Text.literal("No hay roles asignados."), false);
+										ctx.getSource().sendSuccess(() -> Component.literal("No hay roles asignados."), false);
 									} else {
 										entries.forEach((uuid, role) -> {
-											ServerPlayerEntity sp = ctx.getSource().getServer().getPlayerManager().getPlayer(uuid);
+											ServerPlayer sp = ctx.getSource().getServer().getPlayerList().getPlayer(uuid);
 											String name = sp != null ? sp.getName().getString() : uuid.toString();
-											ctx.getSource().sendFeedback(() -> Text.literal(" - " + name + ": " + role.name()), false);
+											ctx.getSource().sendSuccess(() -> Component.literal(" - " + name + ": " + role.name()), false);
 										});
 									}
 									return 1;
 								})))
-				.then(CommandManager.literal("show")
+				.then(Commands.literal("show")
 						.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.ARTIST, TmrwRoles.Role.DJ, TmrwRoles.Role.AUDIO, TmrwRoles.Role.LIGHTING))
-						.then(CommandManager.literal("play")
-								.then(CommandManager.argument("track", StringArgumentType.greedyString())
+						.then(Commands.literal("play")
+								.then(Commands.argument("track", StringArgumentType.greedyString())
 										.suggests((ctx, builder) -> suggestTracks(builder))
 										.executes(ctx -> {
 											String track = StringArgumentType.getString(ctx, "track").replace("\"", "");
 											boolean isRandom = track.equalsIgnoreCase("random") || track.equalsIgnoreCase("shuffle") || track.equalsIgnoreCase("mix");
 											postConsoleStateAsync("{\"show_playing\":true,\"show_song_t\":0.0,\"show_random\":" + isRandom + ",\"show_query\":\"" + track + "\"}");
-											ctx.getSource().getServer().getPlayerManager().broadcast(
-													Text.literal(isRandom
+											ctx.getSource().getServer().getPlayerList().broadcastSystemMessage(
+													Component.literal(isRandom
 															? "§d[TmrwCraft Show] §fIniciando modo §eRANDOM MIX §fcon crossfade de audio y luces!"
 															: "§d[TmrwCraft Show] §fIniciando concierto: §e" + track),
 													false
 											);
 											return 1;
 										})))
-						.then(CommandManager.literal("stop")
+						.then(Commands.literal("stop")
 								.executes(ctx -> {
 									postConsoleStateAsync("{\"show_playing\":false,\"show_random\":false}");
-									ctx.getSource().getServer().getPlayerManager().broadcast(
-											Text.literal("§c[TmrwCraft Show] §fConcierto detenido."),
+									ctx.getSource().getServer().getPlayerList().broadcastSystemMessage(
+											Component.literal("§c[TmrwCraft Show] §fConcierto detenido."),
 											false
 									);
 									return 1;
 								})))
-				.then(CommandManager.literal("stage")
-						.requires(src -> src.hasPermissionLevel(2))
-						.then(CommandManager.literal("build")
+				.then(Commands.literal("stage")
+						.requires(TmrwRoles::hasOp)
+						.then(Commands.literal("build")
 								.executes(ctx -> {
-									BlockPos origin = BlockPos.ofFloored(ctx.getSource().getPosition()).add(0, 0, 6);
-									int fixtures = StageBuilder.buildMainstage(ctx.getSource().getWorld(), origin);
-									ctx.getSource().sendFeedback(
-											() -> Text.literal("StageCraft Demo Mainstage built with " + fixtures + " DMX fixtures across 13 Universes (U0-U12)!"),
+									BlockPos origin = BlockPos.containing(ctx.getSource().getPosition()).offset(0, 0, 6);
+									int fixtures = StageBuilder.buildMainstage(ctx.getSource().getLevel(), origin);
+									ctx.getSource().sendSuccess(
+											() -> Component.literal("StageCraft Demo Mainstage built with " + fixtures + " DMX fixtures across 13 Universes (U0-U12)!"),
 											true
 									);
 									return fixtures;
 								}))
-						.then(CommandManager.literal("rebuild")
+						.then(Commands.literal("rebuild")
 								.executes(ctx -> {
-									BlockPos fallback = BlockPos.ofFloored(ctx.getSource().getPosition()).add(0, 0, 6);
-									int fixtures = StageBuilder.rebuildMainstage(ctx.getSource().getWorld(), fallback);
-									ctx.getSource().sendFeedback(
-											() -> Text.literal("StageCraft Demo Mainstage regenerated cleanly (" + fixtures + " DMX fixtures, U0-U12)!"),
+									BlockPos fallback = BlockPos.containing(ctx.getSource().getPosition()).offset(0, 0, 6);
+									int fixtures = StageBuilder.rebuildMainstage(ctx.getSource().getLevel(), fallback);
+									ctx.getSource().sendSuccess(
+											() -> Component.literal("StageCraft Demo Mainstage regenerated cleanly (" + fixtures + " DMX fixtures, U0-U12)!"),
 											true
 									);
 									return fixtures;
 								}))
-						.then(CommandManager.literal("clear")
+						.then(Commands.literal("clear")
 								.executes(ctx -> {
-									boolean cleared = StageBuilder.clearLastStage(ctx.getSource().getWorld());
-									ctx.getSource().sendFeedback(
-											() -> Text.literal(cleared ? "Previous stage cleared." : "No previous stage recorded in this world."),
+									boolean cleared = StageBuilder.clearLastStage(ctx.getSource().getLevel());
+									ctx.getSource().sendSuccess(
+											() -> Component.literal(cleared ? "Previous stage cleared." : "No previous stage recorded in this world."),
 											true
 									);
 									return cleared ? 1 : 0;
 								})))
-				.then(CommandManager.literal("vip")
-						.requires(src -> src.hasPermissionLevel(2))
-						.then(CommandManager.literal("dancers")
-								.then(CommandManager.literal("spawn")
+				.then(Commands.literal("vip")
+						.requires(TmrwRoles::hasOp)
+						.then(Commands.literal("dancers")
+								.then(Commands.literal("spawn")
 										.executes(ctx -> {
-											int n = VipDancerManager.spawnVipDancers(ctx.getSource().getWorld());
-											ctx.getSource().sendFeedback(
-													() -> Text.literal("§d[VIP] §f" + n + " bailarines y bichitos VIP spawneados en los palcos!"),
+											int n = VipDancerManager.spawnVipDancers(ctx.getSource().getLevel());
+											ctx.getSource().sendSuccess(
+													() -> Component.literal("§d[VIP] §f" + n + " bailarines y bichitos VIP spawneados en los palcos!"),
 													true
 											);
 											return n;
 										}))
-								.then(CommandManager.literal("clear")
+								.then(Commands.literal("clear")
 										.executes(ctx -> {
-											int n = VipDancerManager.clearVipDancers(ctx.getSource().getWorld());
-											ctx.getSource().sendFeedback(
-													() -> Text.literal("§e[VIP] §f" + n + " entidades VIP eliminadas."),
+											int n = VipDancerManager.clearVipDancers(ctx.getSource().getLevel());
+											ctx.getSource().sendSuccess(
+													() -> Component.literal("§e[VIP] §f" + n + " entidades VIP eliminadas."),
 													true
 											);
 											return n;
 										}))))
-				.then(CommandManager.literal("sky")
-						.requires(src -> src.hasPermissionLevel(2))
-						.then(CommandManager.literal("auto").executes(ctx -> { VipDancerManager.setSkyMode("auto"); ctx.getSource().sendFeedback(() -> Text.literal("§d[Sky] §fModo festival nocturno + rayos dramáticos."), true); return 1; }))
-						.then(CommandManager.literal("night").executes(ctx -> { VipDancerManager.setSkyMode("night"); ctx.getSource().sendFeedback(() -> Text.literal("§d[Sky] §fNoche fija."), true); return 1; }))
-						.then(CommandManager.literal("sunset").executes(ctx -> { VipDancerManager.setSkyMode("sunset"); ctx.getSource().sendFeedback(() -> Text.literal("§d[Sky] §fAtardecer dorado."), true); return 1; }))
-						.then(CommandManager.literal("storm").executes(ctx -> { VipDancerManager.setSkyMode("storm"); ctx.getSource().sendFeedback(() -> Text.literal("§d[Sky] §fTormenta eléctrica de festival."), true); return 1; }))
-						.then(CommandManager.literal("off").executes(ctx -> { VipDancerManager.setSkyMode("off"); ctx.getSource().sendFeedback(() -> Text.literal("§e[Sky] §fControl de cielo desactivado."), true); return 1; })))
-				.then(CommandManager.literal("dmx")
+				.then(Commands.literal("sky")
+						.requires(TmrwRoles::hasOp)
+						.then(Commands.literal("auto").executes(ctx -> { VipDancerManager.setSkyMode("auto"); ctx.getSource().sendSuccess(() -> Component.literal("§d[Sky] §fModo festival nocturno + rayos dramáticos."), true); return 1; }))
+						.then(Commands.literal("night").executes(ctx -> { VipDancerManager.setSkyMode("night"); ctx.getSource().sendSuccess(() -> Component.literal("§d[Sky] §fNoche fija."), true); return 1; }))
+						.then(Commands.literal("sunset").executes(ctx -> { VipDancerManager.setSkyMode("sunset"); ctx.getSource().sendSuccess(() -> Component.literal("§d[Sky] §fAtardecer dorado."), true); return 1; }))
+						.then(Commands.literal("storm").executes(ctx -> { VipDancerManager.setSkyMode("storm"); ctx.getSource().sendSuccess(() -> Component.literal("§d[Sky] §fTormenta eléctrica de festival."), true); return 1; }))
+						.then(Commands.literal("off").executes(ctx -> { VipDancerManager.setSkyMode("off"); ctx.getSource().sendSuccess(() -> Component.literal("§e[Sky] §fControl de cielo desactivado."), true); return 1; })))
+				.then(Commands.literal("dmx")
 						.requires(src -> TmrwRoles.canControl(src, TmrwRoles.Role.LIGHTING, TmrwRoles.Role.PYRO))
-						.then(CommandManager.literal("set")
-								.then(CommandManager.argument("universe", IntegerArgumentType.integer(0, 32767))
-										.then(CommandManager.argument("channel", IntegerArgumentType.integer(1, 512))
-												.then(CommandManager.argument("value", IntegerArgumentType.integer(0, 255))
+						.then(Commands.literal("set")
+								.then(Commands.argument("universe", IntegerArgumentType.integer(0, 32767))
+										.then(Commands.argument("channel", IntegerArgumentType.integer(1, 512))
+												.then(Commands.argument("value", IntegerArgumentType.integer(0, 255))
 														.executes(ctx -> {
 															int uni = IntegerArgumentType.getInteger(ctx, "universe");
 															int ch = IntegerArgumentType.getInteger(ctx, "channel");
 															int val = IntegerArgumentType.getInteger(ctx, "value");
 															TmrwCraftMod.getDmxManager().setChannel(uni, ch, val);
-															ctx.getSource().sendFeedback(
-																	() -> Text.literal("DMX U" + uni + " Ch" + ch + " = " + val),
+															ctx.getSource().sendSuccess(
+																	() -> Component.literal("DMX U" + uni + " Ch" + ch + " = " + val),
 																	false
 															);
 															return 1;
 														})))))
-						.then(CommandManager.literal("beam")
-								.then(CommandManager.argument("universe", IntegerArgumentType.integer(0, 32767))
-										.then(CommandManager.argument("address", IntegerArgumentType.integer(1, 506))
-												.then(CommandManager.argument("r", IntegerArgumentType.integer(0, 255))
-														.then(CommandManager.argument("g", IntegerArgumentType.integer(0, 255))
-																.then(CommandManager.argument("b", IntegerArgumentType.integer(0, 255))
+						.then(Commands.literal("beam")
+								.then(Commands.argument("universe", IntegerArgumentType.integer(0, 32767))
+										.then(Commands.argument("address", IntegerArgumentType.integer(1, 506))
+												.then(Commands.argument("r", IntegerArgumentType.integer(0, 255))
+														.then(Commands.argument("g", IntegerArgumentType.integer(0, 255))
+																.then(Commands.argument("b", IntegerArgumentType.integer(0, 255))
 																		.executes(ctx -> {
 																			int uni = IntegerArgumentType.getInteger(ctx, "universe");
 																			int addr = IntegerArgumentType.getInteger(ctx, "address");
@@ -381,24 +381,24 @@ public final class TmrwCommand {
 																			dmx.setChannel(uni, addr + 3, r);
 																			dmx.setChannel(uni, addr + 4, g);
 																			dmx.setChannel(uni, addr + 5, b);
-																			ctx.getSource().sendFeedback(
-																					() -> Text.literal("Beam U" + uni + "@" + addr + " RGB(" + r + "," + g + "," + b + ")"),
+																			ctx.getSource().sendSuccess(
+																					() -> Component.literal("Beam U" + uni + "@" + addr + " RGB(" + r + "," + g + "," + b + ")"),
 																					false
 																			);
 																			return 1;
 																		})))))))
-						.then(CommandManager.literal("clear")
-								.then(CommandManager.argument("universe", IntegerArgumentType.integer(0, 32767))
+						.then(Commands.literal("clear")
+								.then(Commands.argument("universe", IntegerArgumentType.integer(0, 32767))
 										.executes(ctx -> {
 											int uni = IntegerArgumentType.getInteger(ctx, "universe");
 											TmrwCraftMod.getDmxManager().clearUniverse(uni);
-											ctx.getSource().sendFeedback(
-													() -> Text.literal("Cleared DMX Universe " + uni),
+											ctx.getSource().sendSuccess(
+													() -> Component.literal("Cleared DMX Universe " + uni),
 													false
 											);
 											return 1;
 										}))));
 		var stageNode = dispatcher.register(root);
-		dispatcher.register(CommandManager.literal("tmrw").redirect(stageNode));
+		dispatcher.register(Commands.literal("tmrw").redirect(stageNode));
 	}
 }

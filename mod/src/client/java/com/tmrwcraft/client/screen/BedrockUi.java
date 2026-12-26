@@ -1,10 +1,10 @@
 package com.tmrwcraft.client.screen;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
 
 /**
  * Shared Bedrock-style flat UI primitives for all StageCraft in-game screens.
@@ -26,38 +26,49 @@ public final class BedrockUi {
 	private BedrockUi() {
 	}
 
-	public static void drawPanel(DrawContext ctx, int x, int y, int w, int h, int accentColor) {
+	public static void drawPanel(GuiGraphics ctx, int x, int y, int w, int h, int accentColor) {
 		ctx.fill(x, y, x + w, y + h, BG_CARD);
 		drawBorder(ctx, x, y, w, h, 2, BORDER);
 		ctx.fill(x, y, x + w, y + 3, accentColor);
 	}
 
-	public static void drawSubCard(DrawContext ctx, int x, int y, int w, int h) {
+	public static void drawSubCard(GuiGraphics ctx, int x, int y, int w, int h) {
 		ctx.fill(x, y, x + w, y + h, BG_SUBCARD);
 		drawBorder(ctx, x, y, w, h, 1, BORDER);
 	}
 
-	public static void drawBorder(DrawContext ctx, int x, int y, int w, int h, int t, int color) {
+	public static void drawBorder(GuiGraphics ctx, int x, int y, int w, int h, int t, int color) {
 		ctx.fill(x, y, x + w, y + t, color);
 		ctx.fill(x, y + h - t, x + w, y + h, color);
 		ctx.fill(x, y, x + t, y + h, color);
 		ctx.fill(x + w - t, y, x + w, y + h, color);
 	}
 
-	public static BedrockButton button(int x, int y, int w, int h, String label, int accent, ButtonWidget.PressAction onPress) {
-		return new BedrockButton(x, y, w, h, Text.literal(label), accent, onPress);
+	public static BedrockButton button(int x, int y, int w, int h, String label, int accent, Button.OnPress onPress) {
+		return new BedrockButton(x, y, w, h, Component.literal(label), accent, onPress);
 	}
 
-	public static final class BedrockButton extends ButtonWidget {
+	public static final class BedrockButton extends Button {
 		private final int accent;
 
-		public BedrockButton(int x, int y, int w, int h, Text message, int accent, PressAction onPress) {
-			super(x, y, w, h, message, onPress, DEFAULT_NARRATION_SUPPLIER);
+		public BedrockButton(int x, int y, int w, int h, Component message, int accent, OnPress onPress) {
+			super(x, y, w, h, message, onPress, DEFAULT_NARRATION);
 			this.accent = accent;
 		}
 
+//? if >=26.4 {
+		/*@Override
+		protected void extractContents(GuiGraphics ctx) {
+*///?} else if >=26.1 {
+		/*@Override
+		protected void extractContents(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+*///?} else if >=1.21.11 {
+		/*@Override
+		protected void renderContents(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+*///?} else {
 		@Override
-		protected void renderWidget(DrawContext ctx, int mouseX, int mouseY, float delta) {
+		protected void renderWidget(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+//?}
 			int bg = !this.active ? 0xFF14181F : (this.isHovered() ? 0xFF283244 : 0xFF1B222D);
 			int borderColor = !this.active ? 0xFF252D3A : (this.isHovered() ? CYAN : this.accent);
 			int textColor = !this.active ? 0xFF64748B : (this.isHovered() ? 0xFFFFFFFF : TEXT_PRIMARY);
@@ -65,8 +76,40 @@ public final class BedrockUi {
 			ctx.fill(getX(), getY(), getX() + width, getY() + height, bg);
 			drawBorder(ctx, getX(), getY(), width, height, 2, borderColor);
 
-			TextRenderer tr = MinecraftClient.getInstance().textRenderer;
-			ctx.drawCenteredTextWithShadow(tr, getMessage(), getX() + width / 2, getY() + (height - 8) / 2, textColor);
+			Font tr = Minecraft.getInstance().font;
+			drawCenteredText(ctx, tr, getMessage(), getX() + width / 2, getY() + (height - 8) / 2, textColor);
 		}
+	}
+
+	public static void drawText(GuiGraphics ctx, Font font, Component text, int x, int y, int color) {
+//? if >=26.1 {
+		/*ctx.text(font, text, x, y, color);
+*///?} else {
+		ctx.drawString(font, text, x, y, color);
+//?}
+	}
+
+	public static void drawText(GuiGraphics ctx, Font font, String text, int x, int y, int color) {
+//? if >=26.1 {
+		/*ctx.text(font, text, x, y, color);
+*///?} else {
+		ctx.drawString(font, text, x, y, color);
+//?}
+	}
+
+	public static void drawCenteredText(GuiGraphics ctx, Font font, Component text, int x, int y, int color) {
+//? if >=26.1 {
+		/*ctx.centeredText(font, text, x, y, color);
+*///?} else {
+		ctx.drawCenteredString(font, text, x, y, color);
+//?}
+	}
+
+	public static void drawCenteredText(GuiGraphics ctx, Font font, String text, int x, int y, int color) {
+//? if >=26.1 {
+		/*ctx.centeredText(font, text, x, y, color);
+*///?} else {
+		ctx.drawCenteredString(font, text, x, y, color);
+//?}
 	}
 }

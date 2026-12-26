@@ -1,30 +1,36 @@
 package com.tmrwcraft.block;
 
 import com.tmrwcraft.registry.TmrwBlocks;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 
 /**
  * Functional Festival Bar counter block: right-clicking serves a random Festival Drink with status effects.
  */
 public class FestivalBarBlock extends Block {
-	public FestivalBarBlock(Settings settings) {
-		super(settings);
+	public FestivalBarBlock(Properties properties) {
+		super(properties);
 	}
 
+//? if >=1.20.5 {
 	@Override
-	protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
-		if (!world.isClient) {
+	protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
+//?} else {
+	/*@Override
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+*///?}
+		if (!world.isClientSide) {
 			Item[] drinks = new Item[]{
 					TmrwBlocks.ENERGY_RAVE_ITEM,
 					TmrwBlocks.NEON_MOJITO_ITEM,
@@ -33,14 +39,22 @@ public class FestivalBarBlock extends Block {
 					TmrwBlocks.GOLDEN_BEER_ITEM,
 					TmrwBlocks.GLOW_COCKTAIL_ITEM
 			};
-			Item chosen = drinks[world.getRandom().nextInt(drinks.length)];
+			Item chosen = drinks[world.random.nextInt(drinks.length)];
 			ItemStack stack = new ItemStack(chosen);
-			if (!player.getInventory().insertStack(stack)) {
-				player.dropItem(stack, false);
+			if (!player.getInventory().add(stack)) {
+//? if >=26.3 {
+				/*player.drop(stack, false, null);
+*///?} else {
+				player.drop(stack, false);
+//?}
 			}
-			world.playSound(null, pos, SoundEvents.ENTITY_WANDERING_TRADER_DRINK_POTION, SoundCategory.BLOCKS, 0.8f, 1.1f);
-			player.sendMessage(Text.literal("§6[Barra Festival] §f¡Aquí tienes tu §b" + chosen.getName().getString() + "§f!"), true);
+			world.playSound(null, pos, SoundEvents.WANDERING_TRADER_DRINK_POTION, SoundSource.BLOCKS, 0.8f, 1.1f);
+//? if >=26.1 {
+			/*player.sendOverlayMessage(Component.literal("§6[Barra Festival] §f¡Aquí tienes tu §b" + stack.getHoverName().getString() + "§f!"));
+*///?} else {
+			player.displayClientMessage(Component.literal("§6[Barra Festival] §f¡Aquí tienes tu §b" + stack.getHoverName().getString() + "§f!"), true);
+//?}
 		}
-		return ActionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 }

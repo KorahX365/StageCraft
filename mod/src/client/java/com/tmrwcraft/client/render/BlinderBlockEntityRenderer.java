@@ -3,31 +3,61 @@ package com.tmrwcraft.client.render;
 import com.tmrwcraft.TmrwCraftClientMod;
 import com.tmrwcraft.block.BlinderBlock;
 import com.tmrwcraft.dmx.DmxUniverse;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+//? if <1.21.11 {
+import net.minecraft.client.renderer.RenderType;
+//?}
+import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if <1.21.9 {
+import net.minecraft.client.renderer.MultiBufferSource;
+//?}
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import org.joml.Matrix4f;
 
 /**
  * Renders an audience blinder with glowing face and wide volumetric flash cone.
  * DMX (5ch): Dimmer, R, G, B, Strobe.
  */
+//? if >=1.21.9 {
+/*public class BlinderBlockEntityRenderer implements BlockEntityRenderer<BlinderBlock.BlinderBlockEntity, FixtureRenderUtils.CompatRenderState<BlinderBlock.BlinderBlockEntity>> {
+*///?} else {
 public class BlinderBlockEntityRenderer implements BlockEntityRenderer<BlinderBlock.BlinderBlockEntity> {
+//?}
 	private static final float[][] PODS = {{-0.20f, -0.20f}, {0.20f, -0.20f}, {-0.20f, 0.20f}, {0.20f, 0.20f}};
 
-	public BlinderBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
+	public BlinderBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
+	}
+
+//? if >=1.21.9 {
+	/*@Override
+	public FixtureRenderUtils.CompatRenderState<BlinderBlock.BlinderBlockEntity> createRenderState() {
+		return new FixtureRenderUtils.CompatRenderState<>();
 	}
 
 	@Override
-	public void render(
+	public void extractRenderState(BlinderBlock.BlinderBlockEntity be, FixtureRenderUtils.CompatRenderState<BlinderBlock.BlinderBlockEntity> state, float tickDelta, net.minecraft.world.phys.Vec3 cam, net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay crumbling) {
+		state.be = be;
+		state.tickDelta = tickDelta;
+	}
+
+	@Override
+	public void submit(FixtureRenderUtils.CompatRenderState<BlinderBlock.BlinderBlockEntity> state, PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector collector, net.minecraft.client.renderer.state.CameraRenderState camera) {
+		FixtureRenderUtils.submitCompat(state, matrices, collector, this::renderCompat);
+	}
+*///?} else {
+	@Override
+	public void render(BlinderBlock.BlinderBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+		renderCompat(entity, tickDelta, matrices, vertexConsumers::getBuffer, light, overlay);
+	}
+//?}
+
+	private void renderCompat(
 			BlinderBlock.BlinderBlockEntity entity,
 			float tickDelta,
-			MatrixStack matrices,
-			VertexConsumerProvider vertexConsumers,
+			PoseStack matrices,
+			FixtureRenderUtils.CompatBufferSource vertexConsumers,
 			int light,
 			int overlay
 	) {
@@ -51,35 +81,40 @@ public class BlinderBlockEntityRenderer implements BlockEntityRenderer<BlinderBl
 			return;
 		}
 
-		matrices.push();
+		matrices.pushPose();
 		matrices.translate(0.5, 0.5, 0.25);
-		matrices.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(90.0f));
+		FixtureRenderUtils.mulPose(matrices, Axis.XN.rotationDegrees(90.0f));
 
 		// 4 crisp glowing reflector pods + soft close-range radial bloom (no obstructing cone!)
 		VertexConsumer vc = vertexConsumers.getBuffer(FixtureRenderUtils.BEAM_RENDER_LAYER);
-		Matrix4f m = matrices.peek().getPositionMatrix();
+		Matrix4f m = matrices.last().pose();
 		float a = Math.min(0.95f, 0.88f * intensity);
 		for (float[] pod : PODS) {
 			float px = pod[0];
 			float pz = pod[1];
 			float rPod = 0.13f;
-			vc.vertex(m, px - rPod, 0.0f, pz - rPod).color(1.0f, 1.0f, 1.0f, a);
-			vc.vertex(m, px + rPod, 0.0f, pz - rPod).color(1.0f, 1.0f, 1.0f, a);
-			vc.vertex(m, px + rPod, 0.0f, pz + rPod).color(1.0f, 1.0f, 1.0f, a);
-			vc.vertex(m, px - rPod, 0.0f, pz + rPod).color(1.0f, 1.0f, 1.0f, a);
+			FixtureRenderUtils.v(vc, m, px - rPod, 0.0f, pz - rPod, 1.0f, 1.0f, 1.0f, a);
+			FixtureRenderUtils.v(vc, m, px + rPod, 0.0f, pz - rPod, 1.0f, 1.0f, 1.0f, a);
+			FixtureRenderUtils.v(vc, m, px + rPod, 0.0f, pz + rPod, 1.0f, 1.0f, 1.0f, a);
+			FixtureRenderUtils.v(vc, m, px - rPod, 0.0f, pz + rPod, 1.0f, 1.0f, 1.0f, a);
 		}
 
 		FixtureRenderUtils.renderSoftBloomDisc(matrices, vertexConsumers, r, g, b, 0.55f * intensity, 1.65f);
-		matrices.pop();
+		matrices.popPose();
 	}
 
+//? if >=1.21.9 {
+	/*@Override
+	public boolean shouldRenderOffScreen() {
+*///?} else {
 	@Override
-	public boolean rendersOutsideBoundingBox(BlinderBlock.BlinderBlockEntity blockEntity) {
+	public boolean shouldRenderOffScreen(BlinderBlock.BlinderBlockEntity blockEntity) {
+//?}
 		return true;
 	}
 
 	@Override
-	public int getRenderDistance() {
+	public int getViewDistance() {
 		return 256;
 	}
 }

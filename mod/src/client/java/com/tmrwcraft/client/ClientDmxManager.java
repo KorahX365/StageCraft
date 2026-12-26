@@ -5,6 +5,10 @@ import com.tmrwcraft.net.ClockSyncRequestPayload;
 import com.tmrwcraft.sync.MasterClock;
 import com.tmrwcraft.sync.TimedSyncBuffer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+//? if <1.20.5 {
+/*import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.network.FriendlyByteBuf;
+*///?}
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -81,9 +85,17 @@ public final class ClientDmxManager {
 		}
 
 		// Sync clock every ~5 seconds (100 ticks)
+//? if >=1.20.5 {
 		if (syncTickCounter++ % 100 == 0 && ClientPlayNetworking.canSend(ClockSyncRequestPayload.ID)) {
 			ClientPlayNetworking.send(new ClockSyncRequestPayload(clock.localNowMs()));
 		}
+//?} else {
+		/*if (syncTickCounter++ % 100 == 0 && ClientPlayNetworking.canSend(ClockSyncRequestPayload.CHANNEL)) {
+			FriendlyByteBuf buf = PacketByteBufs.create();
+			new ClockSyncRequestPayload(clock.localNowMs()).write(buf);
+			ClientPlayNetworking.send(ClockSyncRequestPayload.CHANNEL, buf);
+		}
+*///?}
 	}
 
 	public DmxUniverse getUniverse(int universeId) {

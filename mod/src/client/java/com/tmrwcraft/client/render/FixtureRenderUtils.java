@@ -3,23 +3,42 @@ package com.tmrwcraft.client.render;
 import com.tmrwcraft.block.AbstractFixtureBlock;
 import com.tmrwcraft.block.TrussBlock;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import net.minecraft.block.Block;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderPhase;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.World;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+//? if >=1.21.11 {
+/*import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+*///?} else {
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderStateShard;
+//?}
+//? if >=1.21.9 {
+/*import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.level.block.entity.BlockEntity;
+*///?}
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Vector3f;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+//? if <1.21.9 {
+import net.minecraft.client.renderer.MultiBufferSource;
+//?}
+//? if <1.21.11 {
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+//?}
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 
 /**
@@ -29,20 +48,254 @@ import org.joml.Matrix4f;
  * - Realistic elliptical raycasted beam footprints & ground-bounce atmospheric scatter
  */
 public final class FixtureRenderUtils {
-	public static final RenderLayer BEAM_RENDER_LAYER = RenderLayer.of(
-			"tmrwcraft_beam",
-			VertexFormats.POSITION_COLOR,
-			VertexFormat.DrawMode.QUADS,
-			262144,
-			false,
-			true,
-			RenderLayer.MultiPhaseParameters.builder()
-					.program(RenderPhase.LIGHTNING_PROGRAM)
-					.writeMaskState(RenderPhase.COLOR_MASK)
-					.transparency(RenderPhase.TRANSLUCENT_TRANSPARENCY)
-					.cull(RenderPhase.DISABLE_CULLING)
-					.build(false)
-	);
+//? if >=1.21.11 {
+	/*public static final RenderType BEAM_RENDER_LAYER = RenderTypes.lightning();
+
+	public static RenderType textLayer(ResourceLocation id) {
+		return RenderTypes.text(id);
+	}
+
+	public static RenderType entitySolidLayer(ResourceLocation id) {
+		return RenderTypes.entitySolid(id);
+	}
+*///?} else {
+	private static abstract class BeamLayerAccess extends RenderType {
+		private BeamLayerAccess(String name, VertexFormat fmt, VertexFormat.Mode mode, int bufSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setup, Runnable clear) {
+			super(name, fmt, mode, bufSize, affectsCrumbling, sortOnUpload, setup, clear);
+		}
+
+		private static RenderType createBeamLayer() {
+			return RenderType.create(
+					"stagecraft_beam",
+					DefaultVertexFormat.POSITION_COLOR,
+					VertexFormat.Mode.QUADS,
+					262144,
+					false,
+					true,
+					RenderType.CompositeState.builder()
+							.setShaderState(RenderStateShard.RENDERTYPE_LIGHTNING_SHADER)
+							.setWriteMaskState(RenderStateShard.COLOR_WRITE)
+							.setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+							.setCullState(RenderStateShard.NO_CULL)
+							.createCompositeState(false)
+			);
+		}
+	}
+
+	public static final RenderType BEAM_RENDER_LAYER = BeamLayerAccess.createBeamLayer();
+
+	public static RenderType textLayer(ResourceLocation id) {
+		return RenderType.text(id);
+	}
+
+	public static RenderType entitySolidLayer(ResourceLocation id) {
+		return RenderType.entitySolid(id);
+	}
+//?}
+
+	@FunctionalInterface
+	public interface CompatBufferSource {
+		VertexConsumer getBuffer(RenderType renderType);
+	}
+
+	public static void mulPose(PoseStack matrices, org.joml.Quaternionf q) {
+//? if >=26.3 {
+		/*matrices.mulPose(new Matrix4f().rotation(q));
+*///?} else {
+		matrices.mulPose(q);
+//?}
+	}
+
+//? if >=1.21.9 {
+	/*public static final class CompatRenderState<T extends BlockEntity> extends BlockEntityRenderState {
+		public T be;
+		public float tickDelta;
+	}
+
+	@FunctionalInterface
+	public interface LegacyRenderFn<T extends BlockEntity> {
+		void render(T be, float tickDelta, PoseStack matrices, CompatBufferSource vertexConsumers, int light, int overlay);
+	}
+
+	public static <T extends BlockEntity> void submitCompat(
+			CompatRenderState<T> state,
+			PoseStack matrices,
+			SubmitNodeCollector collector,
+			LegacyRenderFn<T> fn
+	) {
+		if (state.be == null) return;
+		SubmitBufferSource buf = new SubmitBufferSource();
+		PoseStack local = new PoseStack();
+		fn.render(state.be, state.tickDelta, local, buf, 0x00F000F0, OverlayTexture.NO_OVERLAY);
+		buf.flush(matrices, collector);
+	}
+
+	public static final class SubmitBufferSource implements CompatBufferSource {
+		private final java.util.Map<RenderType, RecordingConsumer> buffers = new java.util.LinkedHashMap<>();
+
+		@Override
+		public VertexConsumer getBuffer(RenderType renderType) {
+			return buffers.computeIfAbsent(renderType, k -> new RecordingConsumer());
+		}
+
+		public void flush(PoseStack matrices, SubmitNodeCollector collector) {
+			for (var entry : buffers.entrySet()) {
+				RecordingConsumer rec = entry.getValue();
+				if (rec.count == 0) continue;
+				collector.submitCustomGeometry(matrices, entry.getKey(), (pose, vc) -> rec.replay(pose, vc));
+			}
+		}
+
+		private static final class RecordingConsumer implements VertexConsumer {
+			private int cap = 64;
+			private int count = 0;
+			private float[] x = new float[cap];
+			private float[] y = new float[cap];
+			private float[] z = new float[cap];
+			private int[] color = new int[cap];
+			private float[] u = new float[cap];
+			private float[] v = new float[cap];
+			private int[] uv1 = new int[cap];
+			private int[] uv2 = new int[cap];
+			private float[] nx = new float[cap];
+			private float[] ny = new float[cap];
+			private float[] nz = new float[cap];
+			private int cur = -1;
+
+			private void ensure() {
+				if (count < cap) return;
+				cap *= 2;
+				x = java.util.Arrays.copyOf(x, cap);
+				y = java.util.Arrays.copyOf(y, cap);
+				z = java.util.Arrays.copyOf(z, cap);
+				color = java.util.Arrays.copyOf(color, cap);
+				u = java.util.Arrays.copyOf(u, cap);
+				v = java.util.Arrays.copyOf(v, cap);
+				uv1 = java.util.Arrays.copyOf(uv1, cap);
+				uv2 = java.util.Arrays.copyOf(uv2, cap);
+				nx = java.util.Arrays.copyOf(nx, cap);
+				ny = java.util.Arrays.copyOf(ny, cap);
+				nz = java.util.Arrays.copyOf(nz, cap);
+			}
+
+			@Override
+			public VertexConsumer addVertex(float px, float py, float pz) {
+				ensure();
+				cur = count++;
+				x[cur] = px; y[cur] = py; z[cur] = pz;
+				color[cur] = 0xFFFFFFFF;
+				u[cur] = 0f; v[cur] = 0f;
+				uv1[cur] = OverlayTexture.NO_OVERLAY;
+				uv2[cur] = 0x00F000F0;
+				nx[cur] = 0f; ny[cur] = 1f; nz[cur] = 0f;
+				return this;
+			}
+
+			@Override
+			public VertexConsumer setColor(int r, int g, int b, int a) {
+				if (cur >= 0) color[cur] = ((a & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
+				return this;
+			}
+
+			@Override
+			public VertexConsumer setColor(int argb) {
+				if (cur >= 0) color[cur] = argb;
+				return this;
+			}
+
+			@Override
+			public VertexConsumer setUv(float pu, float pv) {
+				if (cur >= 0) { u[cur] = pu; v[cur] = pv; }
+				return this;
+			}
+
+			@Override
+			public VertexConsumer setUv1(int u1, int v1) {
+				if (cur >= 0) uv1[cur] = (u1 & 0xFFFF) | ((v1 & 0xFFFF) << 16);
+				return this;
+			}
+
+			@Override
+			public VertexConsumer setUv2(int u2, int v2) {
+				if (cur >= 0) uv2[cur] = (u2 & 0xFFFF) | ((v2 & 0xFFFF) << 16);
+				return this;
+			}
+
+			@Override
+			public VertexConsumer setNormal(float pnx, float pny, float pnz) {
+				if (cur >= 0) { nx[cur] = pnx; ny[cur] = pny; nz[cur] = pnz; }
+				return this;
+			}
+
+			@Override
+			public VertexConsumer setLineWidth(float width) {
+				return this;
+			}
+
+//? if >=26.3 {
+			@Override
+			public VertexConsumer setUv3(float u3, float v3) {
+				return this;
+			}
+//?}
+
+			void replay(PoseStack.Pose pose, VertexConsumer vc) {
+				var mat = pose.pose();
+				for (int i = 0; i < count; i++) {
+					vc.addVertex(mat, x[i], y[i], z[i])
+							.setColor(color[i])
+							.setUv(u[i], v[i])
+							.setOverlay(uv1[i])
+							.setLight(uv2[i])
+							.setNormal(pose, nx[i], ny[i], nz[i]);
+				}
+			}
+		}
+	}
+*///?}
+
+	public static void addParticle(Level level, ParticleOptions particle, boolean force, double x, double y, double z, double vx, double vy, double vz) {
+//? if >=1.21.5 {
+		/*level.addParticle(particle, force, false, x, y, z, vx, vy, vz);
+*///?} else {
+		level.addParticle(particle, force, x, y, z, vx, vy, vz);
+//?}
+	}
+
+	public static DustParticleOptions dust(float r, float g, float b, float scale) {
+//? if >=1.21.2 {
+		/*int rgb = (((int) (Math.max(0.0f, Math.min(1.0f, r)) * 255.0f)) << 16)
+				| (((int) (Math.max(0.0f, Math.min(1.0f, g)) * 255.0f)) << 8)
+				| ((int) (Math.max(0.0f, Math.min(1.0f, b)) * 255.0f));
+		return new DustParticleOptions(rgb, scale);
+*///?} else {
+		return new DustParticleOptions(new Vector3f(r, g, b), scale);
+//?}
+	}
+
+	public static void v(VertexConsumer vc, Matrix4f m, float x, float y, float z, float r, float g, float b, float a) {
+//? if >=1.20.5 {
+		vc.addVertex(m, x, y, z).setColor(r, g, b, a);
+//?} else {
+		/*vc.vertex(m, x, y, z).color(r, g, b, a).endVertex();
+*///?}
+	}
+
+	public static void v(VertexConsumer vc, Matrix4f m, float x, float y, float z, int r, int g, int b, int a) {
+//? if >=1.20.5 {
+		vc.addVertex(m, x, y, z).setColor(r, g, b, a);
+//?} else {
+		/*vc.vertex(m, x, y, z).color(r, g, b, a).endVertex();
+*///?}
+	}
+
+	public static void vUv(VertexConsumer vc, Matrix4f m, float x, float y, float z, int r, int g, int b, int a, float u, float v, int light) {
+//? if >=1.20.5 {
+		vc.addVertex(m, x, y, z).setColor(r, g, b, a).setUv(u, v).setLight(light);
+//?} else {
+		/*vc.vertex(m, x, y, z).color(r, g, b, a).uv(u, v).uv2(light).endVertex();
+*///?}
+	}
 
 	// Client render-thread only caches keyed by BlockPos.asLong()
 	private static final Long2ObjectOpenHashMap<SmoothState> SMOOTH_CACHE = new Long2ObjectOpenHashMap<>();
@@ -170,7 +423,7 @@ public final class FixtureRenderUtils {
 	/**
 	 * Allocation-free pan(Y) -> tilt(X) direction of local +Y axis.
 	 */
-	public static Vec3d directionFromPanTilt(float panDeg, float tiltDeg) {
+	public static Vec3 directionFromPanTilt(float panDeg, float tiltDeg) {
 		double p = Math.toRadians(panDeg);
 		double t = Math.toRadians(tiltDeg);
 		double sinT = Math.sin(t);
@@ -178,11 +431,11 @@ public final class FixtureRenderUtils {
 		double sinP = Math.sin(p);
 		double cosP = Math.cos(p);
 		// Rotate (0, 1, 0) by Rx(tilt) -> (0, cosT, sinT), then Ry(pan) -> (sinP*sinT, cosT, cosP*sinT)
-		return new Vec3d(-sinP * sinT, cosT, cosP * sinT);
+		return new Vec3(-sinP * sinT, cosT, cosP * sinT);
 	}
 
-	public static BlockHitResult raycastSurface(World world, BlockPos selfPos, Vec3d origin, Vec3d dir, float maxDistance) {
-		MinecraftClient client = MinecraftClient.getInstance();
+	public static BlockHitResult raycastSurface(Level world, BlockPos selfPos, Vec3 origin, Vec3 dir, float maxDistance) {
+		Minecraft client = Minecraft.getInstance();
 		if (world == null || client.player == null) {
 			return null;
 		}
@@ -194,27 +447,27 @@ public final class FixtureRenderUtils {
 		CachedHit cached = RAYCAST_CACHE.get(key);
 		if (cached != null && (nowMs - cached.timeMs()) < 95L) {
 			BlockHitResult prev = cached.hit();
-			if (prev != null && prev.getSide() == Direction.UP && dir.y < -0.02) {
-				double t = (prev.getPos().y - origin.y) / dir.y;
+			if (prev != null && prev.getDirection() == Direction.UP && dir.y < -0.02) {
+				double t = (prev.getLocation().y - origin.y) / dir.y;
 				if (t > 0.5 && t <= maxDistance) {
-					Vec3d livePos = origin.add(dir.x * t, dir.y * t, dir.z * t);
-					return new BlockHitResult(livePos, Direction.UP, BlockPos.ofFloored(livePos.x, livePos.y - 0.05, livePos.z), false);
+					Vec3 livePos = origin.add(dir.x * t, dir.y * t, dir.z * t);
+					return new BlockHitResult(livePos, Direction.UP, BlockPos.containing(livePos.x, livePos.y - 0.05, livePos.z), false);
 				}
 			}
 			return prev;
 		}
 
-		Vec3d start = origin.add(dir.x * 0.75, dir.y * 0.75, dir.z * 0.75);
-		Vec3d end = origin.add(dir.x * maxDistance, dir.y * maxDistance, dir.z * maxDistance);
+		Vec3 start = origin.add(dir.x * 0.75, dir.y * 0.75, dir.z * 0.75);
+		Vec3 end = origin.add(dir.x * maxDistance, dir.y * maxDistance, dir.z * maxDistance);
 		BlockHitResult result = null;
 		for (int hop = 0; hop < 3; hop++) {
-			if (start.squaredDistanceTo(origin) >= maxDistance * maxDistance) {
+			if (start.distanceToSqr(origin) >= maxDistance * maxDistance) {
 				break;
 			}
-			BlockHitResult hit = world.raycast(new RaycastContext(
+			BlockHitResult hit = world.clip(new ClipContext(
 					start, end,
-					RaycastContext.ShapeType.VISUAL,
-					RaycastContext.FluidHandling.NONE,
+					ClipContext.Block.VISUAL,
+					ClipContext.Fluid.NONE,
 					client.player
 			));
 			if (hit.getType() != HitResult.Type.BLOCK) {
@@ -222,7 +475,7 @@ public final class FixtureRenderUtils {
 			}
 			Block hitBlock = world.getBlockState(hit.getBlockPos()).getBlock();
 			if (hit.getBlockPos().equals(selfPos) || hitBlock instanceof TrussBlock || hitBlock instanceof AbstractFixtureBlock) {
-				start = hit.getPos().add(dir.x * 0.55, dir.y * 0.55, dir.z * 0.55);
+				start = hit.getLocation().add(dir.x * 0.55, dir.y * 0.55, dir.z * 0.55);
 				continue;
 			}
 			result = hit;
@@ -236,8 +489,8 @@ public final class FixtureRenderUtils {
 	 * Renders a smooth dual-layer volumetric beam using precomputed trig tables.
 	 */
 	public static void renderDualBeamCone(
-			MatrixStack matrices,
-			VertexConsumerProvider consumers,
+			PoseStack matrices,
+			CompatBufferSource consumers,
 			float r, float g, float b,
 			float intensity,
 			float length,
@@ -249,8 +502,8 @@ public final class FixtureRenderUtils {
 	}
 
 	public static void renderBeamCone(
-			MatrixStack matrices,
-			VertexConsumerProvider consumers,
+			PoseStack matrices,
+			CompatBufferSource consumers,
 			float r, float g, float b,
 			float intensity,
 			float length,
@@ -271,7 +524,7 @@ public final class FixtureRenderUtils {
 	}
 
 	private static void renderSmoothConeLayer(
-			MatrixStack matrices,
+			PoseStack matrices,
 			VertexConsumer vc,
 			float r, float g, float b,
 			float alphaStart,
@@ -280,7 +533,7 @@ public final class FixtureRenderUtils {
 			float rEnd,
 			int segments
 	) {
-		Matrix4f mat = matrices.peek().getPositionMatrix();
+		Matrix4f mat = matrices.last().pose();
 		float a0Base = Math.min(0.55f, alphaStart);
 		float[] cos = cosTable(segments);
 		float[] sin = sinTable(segments);
@@ -305,10 +558,10 @@ public final class FixtureRenderUtils {
 				float cos1 = cos[i + 1];
 				float sin1 = sin[i + 1];
 
-				vc.vertex(mat, cos0 * radA, yA, sin0 * radA).color(r, g, b, alpA);
-				vc.vertex(mat, cos1 * radA, yA, sin1 * radA).color(r, g, b, alpA);
-				vc.vertex(mat, cos1 * radB, yB, sin1 * radB).color(r, g, b, alpB);
-				vc.vertex(mat, cos0 * radB, yB, sin0 * radB).color(r, g, b, alpB);
+				FixtureRenderUtils.v(vc, mat, cos0 * radA, yA, sin0 * radA, r, g, b, alpA);
+				FixtureRenderUtils.v(vc, mat, cos1 * radA, yA, sin1 * radA, r, g, b, alpA);
+				FixtureRenderUtils.v(vc, mat, cos1 * radB, yB, sin1 * radB, r, g, b, alpB);
+				FixtureRenderUtils.v(vc, mat, cos0 * radB, yB, sin0 * radB, r, g, b, alpB);
 			}
 		}
 	}
@@ -317,14 +570,14 @@ public final class FixtureRenderUtils {
 	 * Renders a soft additive radial bloom/glow disc (used by Blinders).
 	 */
 	public static void renderSoftBloomDisc(
-			MatrixStack matrices,
-			VertexConsumerProvider consumers,
+			PoseStack matrices,
+			CompatBufferSource consumers,
 			float r, float g, float b,
 			float alpha,
 			float radius
 	) {
 		VertexConsumer vc = consumers.getBuffer(BEAM_RENDER_LAYER);
-		Matrix4f m = matrices.peek().getPositionMatrix();
+		Matrix4f m = matrices.last().pose();
 		float coreR = Math.min(1.0f, r * 0.5f + 0.5f);
 		float coreG = Math.min(1.0f, g * 0.5f + 0.5f);
 		float coreB = Math.min(1.0f, b * 0.5f + 0.5f);
@@ -337,11 +590,11 @@ public final class FixtureRenderUtils {
 	 * with a crisp gobo plateau core, feathered outer wash, and subtle ground-bounce flare.
 	 */
 	public static void renderProjectedBeamFootprint(
-			MatrixStack matrices,
-			VertexConsumerProvider consumers,
+			PoseStack matrices,
+			CompatBufferSource consumers,
 			BlockPos blockPos,
 			BlockHitResult hit,
-			Vec3d beamDir,
+			Vec3 beamDir,
 			float r, float g, float b,
 			float intensity,
 			float spotRadius
@@ -349,11 +602,11 @@ public final class FixtureRenderUtils {
 		if (hit == null || intensity <= 0.01f) {
 			return;
 		}
-		Direction side = hit.getSide();
-		Vec3d hitPos = hit.getPos();
-		float nx = side.getOffsetX();
-		float ny = side.getOffsetY();
-		float nz = side.getOffsetZ();
+		Direction side = hit.getDirection();
+		Vec3 hitPos = hit.getLocation();
+		float nx = side.getStepX();
+		float ny = side.getStepY();
+		float nz = side.getStepZ();
 
 		double relX = hitPos.x - blockPos.getX() + nx * 0.022;
 		double relY = hitPos.y - blockPos.getY() + ny * 0.022;
@@ -384,10 +637,10 @@ public final class FixtureRenderUtils {
 		float rMinor = spotRadius;
 		float rMajor = Math.min(spotRadius * 3.6f, spotRadius / cosIncidence);
 
-		matrices.push();
+		matrices.pushPose();
 		matrices.translate(relX, relY, relZ);
 		VertexConsumer vc = consumers.getBuffer(BEAM_RENDER_LAYER);
-		Matrix4f m = matrices.peek().getPositionMatrix();
+		Matrix4f m = matrices.last().pose();
 
 		float coreR = Math.min(1.0f, r * 0.50f + 0.50f);
 		float coreG = Math.min(1.0f, g * 0.50f + 0.50f);
@@ -411,25 +664,25 @@ public final class FixtureRenderUtils {
 		float bounceH = Math.min(2.2f, spotRadius * 0.95f);
 		float bounceW = spotRadius * 0.65f;
 		float aBounce = Math.min(0.26f, 0.20f * intensity);
-		vc.vertex(m, -rx * bounceW, -ry * bounceW, -rz * bounceW).color(r, g, b, aBounce);
-		vc.vertex(m, rx * bounceW, ry * bounceW, rz * bounceW).color(r, g, b, aBounce);
-		vc.vertex(m, nx * bounceH + rx * bounceW * 0.4f, ny * bounceH + ry * bounceW * 0.4f, nz * bounceH + rz * bounceW * 0.4f).color(r, g, b, 0.0f);
-		vc.vertex(m, nx * bounceH - rx * bounceW * 0.4f, ny * bounceH - ry * bounceW * 0.4f, nz * bounceH - rz * bounceW * 0.4f).color(r, g, b, 0.0f);
+		FixtureRenderUtils.v(vc, m, -rx * bounceW, -ry * bounceW, -rz * bounceW, r, g, b, aBounce);
+		FixtureRenderUtils.v(vc, m, rx * bounceW, ry * bounceW, rz * bounceW, r, g, b, aBounce);
+		FixtureRenderUtils.v(vc, m, nx * bounceH + rx * bounceW * 0.4f, ny * bounceH + ry * bounceW * 0.4f, nz * bounceH + rz * bounceW * 0.4f, r, g, b, 0.0f);
+		FixtureRenderUtils.v(vc, m, nx * bounceH - rx * bounceW * 0.4f, ny * bounceH - ry * bounceW * 0.4f, nz * bounceH - rz * bounceW * 0.4f, r, g, b, 0.0f);
 
-		vc.vertex(m, -fx * bounceW, -fy * bounceW, -fz * bounceW).color(r, g, b, aBounce);
-		vc.vertex(m, fx * bounceW, fy * bounceW, fz * bounceW).color(r, g, b, aBounce);
-		vc.vertex(m, nx * bounceH + fx * bounceW * 0.4f, ny * bounceH + fy * bounceW * 0.4f, nz * bounceH + fz * bounceW * 0.4f).color(r, g, b, 0.0f);
-		vc.vertex(m, nx * bounceH - fx * bounceW * 0.4f, ny * bounceH - fy * bounceW * 0.4f, nz * bounceH - fz * bounceW * 0.4f).color(r, g, b, 0.0f);
+		FixtureRenderUtils.v(vc, m, -fx * bounceW, -fy * bounceW, -fz * bounceW, r, g, b, aBounce);
+		FixtureRenderUtils.v(vc, m, fx * bounceW, fy * bounceW, fz * bounceW, r, g, b, aBounce);
+		FixtureRenderUtils.v(vc, m, nx * bounceH + fx * bounceW * 0.4f, ny * bounceH + fy * bounceW * 0.4f, nz * bounceH + fz * bounceW * 0.4f, r, g, b, 0.0f);
+		FixtureRenderUtils.v(vc, m, nx * bounceH - fx * bounceW * 0.4f, ny * bounceH - fy * bounceW * 0.4f, nz * bounceH - fz * bounceW * 0.4f, r, g, b, 0.0f);
 
-		matrices.pop();
+		matrices.popPose();
 	}
 
 	/**
 	 * Lightweight 1-quad surface hit dot for multi-beam lasers (50x fewer vertices than full footprint).
 	 */
 	public static void renderLaserDot(
-			MatrixStack matrices,
-			VertexConsumerProvider consumers,
+			PoseStack matrices,
+			CompatBufferSource consumers,
 			BlockPos blockPos,
 			BlockHitResult hit,
 			float r, float g, float b,
@@ -439,11 +692,11 @@ public final class FixtureRenderUtils {
 		if (hit == null || intensity <= 0.01f) {
 			return;
 		}
-		Direction side = hit.getSide();
-		Vec3d hitPos = hit.getPos();
-		float nx = side.getOffsetX();
-		float ny = side.getOffsetY();
-		float nz = side.getOffsetZ();
+		Direction side = hit.getDirection();
+		Vec3 hitPos = hit.getLocation();
+		float nx = side.getStepX();
+		float ny = side.getStepY();
+		float nz = side.getStepZ();
 
 		float rx, ry, rz, fx, fy, fz;
 		if (Math.abs(ny) > 0.5f) {
@@ -454,38 +707,38 @@ public final class FixtureRenderUtils {
 			fx = 0; fy = radius; fz = 0;
 		}
 
-		matrices.push();
+		matrices.pushPose();
 		matrices.translate(
 				hitPos.x - blockPos.getX() + nx * 0.022,
 				hitPos.y - blockPos.getY() + ny * 0.022,
 				hitPos.z - blockPos.getZ() + nz * 0.022
 		);
 		VertexConsumer vc = consumers.getBuffer(BEAM_RENDER_LAYER);
-		Matrix4f m = matrices.peek().getPositionMatrix();
+		Matrix4f m = matrices.last().pose();
 		float a = Math.min(0.85f, 0.70f * intensity);
 		float cr = Math.min(1.0f, r * 0.55f + 0.45f);
 		float cg = Math.min(1.0f, g * 0.55f + 0.45f);
 		float cb = Math.min(1.0f, b * 0.55f + 0.45f);
-		vc.vertex(m, -rx - fx, -ry - fy, -rz - fz).color(cr, cg, cb, a);
-		vc.vertex(m, rx - fx, ry - fy, rz - fz).color(cr, cg, cb, a);
-		vc.vertex(m, rx + fx, ry + fy, rz + fz).color(cr, cg, cb, a);
-		vc.vertex(m, -rx + fx, -ry + fy, -rz + fz).color(cr, cg, cb, a);
-		matrices.pop();
+		FixtureRenderUtils.v(vc, m, -rx - fx, -ry - fy, -rz - fz, cr, cg, cb, a);
+		FixtureRenderUtils.v(vc, m, rx - fx, ry - fy, rz - fz, cr, cg, cb, a);
+		FixtureRenderUtils.v(vc, m, rx + fx, ry + fy, rz + fz, cr, cg, cb, a);
+		FixtureRenderUtils.v(vc, m, -rx + fx, -ry + fy, -rz + fz, cr, cg, cb, a);
+		matrices.popPose();
 	}
 
 	public static void renderProjectedSpot(
-			MatrixStack matrices,
-			VertexConsumerProvider consumers,
+			PoseStack matrices,
+			CompatBufferSource consumers,
 			BlockPos blockPos,
 			BlockHitResult hit,
 			float r, float g, float b,
 			float intensity,
 			float spotRadius
 	) {
-		Direction side = hit.getSide();
+		Direction side = hit.getDirection();
 		renderProjectedBeamFootprint(
 				matrices, consumers, blockPos, hit,
-				new Vec3d(-side.getOffsetX(), -side.getOffsetY(), -side.getOffsetZ()),
+				new Vec3(-side.getStepX(), -side.getStepY(), -side.getStepZ()),
 				r, g, b, intensity, spotRadius
 		);
 	}
@@ -506,10 +759,10 @@ public final class FixtureRenderUtils {
 			float c1 = cos[i + 1] * rMinor;
 			float s1 = sin[i + 1] * rMajor;
 
-			vc.vertex(m, 0.0f, 0.0f, 0.0f).color(r, g, b, centerAlpha);
-			vc.vertex(m, rx * c0 + fx * s0, ry * c0 + fy * s0, rz * c0 + fz * s0).color(r, g, b, edgeAlpha);
-			vc.vertex(m, rx * c1 + fx * s1, ry * c1 + fy * s1, rz * c1 + fz * s1).color(r, g, b, edgeAlpha);
-			vc.vertex(m, 0.0f, 0.0f, 0.0f).color(r, g, b, centerAlpha);
+			FixtureRenderUtils.v(vc, m, 0.0f, 0.0f, 0.0f, r, g, b, centerAlpha);
+			FixtureRenderUtils.v(vc, m, rx * c0 + fx * s0, ry * c0 + fy * s0, rz * c0 + fz * s0, r, g, b, edgeAlpha);
+			FixtureRenderUtils.v(vc, m, rx * c1 + fx * s1, ry * c1 + fy * s1, rz * c1 + fz * s1, r, g, b, edgeAlpha);
+			FixtureRenderUtils.v(vc, m, 0.0f, 0.0f, 0.0f, r, g, b, centerAlpha);
 		}
 	}
 
@@ -531,15 +784,15 @@ public final class FixtureRenderUtils {
 			float c1 = cos[i + 1];
 			float s1 = sin[i + 1];
 
-			vc.vertex(m, rx * c0 * rMinorIn + fx * s0 * rMajorIn, ry * c0 * rMinorIn + fy * s0 * rMajorIn, rz * c0 * rMinorIn + fz * s0 * rMajorIn).color(r, g, b, innerAlpha);
-			vc.vertex(m, rx * c0 * rMinorOut + fx * s0 * rMajorOut, ry * c0 * rMinorOut + fy * s0 * rMajorOut, rz * c0 * rMinorOut + fz * s0 * rMajorOut).color(r, g, b, outerAlpha);
-			vc.vertex(m, rx * c1 * rMinorOut + fx * s1 * rMajorOut, ry * c1 * rMinorOut + fy * s1 * rMajorOut, rz * c1 * rMinorOut + fz * s1 * rMajorOut).color(r, g, b, outerAlpha);
-			vc.vertex(m, rx * c1 * rMinorIn + fx * s1 * rMajorIn, ry * c1 * rMinorIn + fy * s1 * rMajorIn, rz * c1 * rMinorIn + fz * s1 * rMajorIn).color(r, g, b, innerAlpha);
+			FixtureRenderUtils.v(vc, m, rx * c0 * rMinorIn + fx * s0 * rMajorIn, ry * c0 * rMinorIn + fy * s0 * rMajorIn, rz * c0 * rMinorIn + fz * s0 * rMajorIn, r, g, b, innerAlpha);
+			FixtureRenderUtils.v(vc, m, rx * c0 * rMinorOut + fx * s0 * rMajorOut, ry * c0 * rMinorOut + fy * s0 * rMajorOut, rz * c0 * rMinorOut + fz * s0 * rMajorOut, r, g, b, outerAlpha);
+			FixtureRenderUtils.v(vc, m, rx * c1 * rMinorOut + fx * s1 * rMajorOut, ry * c1 * rMinorOut + fy * s1 * rMajorOut, rz * c1 * rMinorOut + fz * s1 * rMajorOut, r, g, b, outerAlpha);
+			FixtureRenderUtils.v(vc, m, rx * c1 * rMinorIn + fx * s1 * rMajorIn, ry * c1 * rMinorIn + fy * s1 * rMajorIn, rz * c1 * rMinorIn + fz * s1 * rMajorIn, r, g, b, innerAlpha);
 		}
 	}
 
 	public static void drawBox(
-			MatrixStack matrices,
+			PoseStack matrices,
 			VertexConsumer vc,
 			float x0, float y0, float z0,
 			float x1, float y1, float z1,
@@ -549,16 +802,16 @@ public final class FixtureRenderUtils {
 	}
 
 	public static void drawBoxColored(
-			MatrixStack matrices,
+			PoseStack matrices,
 			VertexConsumer vc,
 			float x0, float y0, float z0,
 			float x1, float y1, float z1,
 			int r, int g, int b, int a,
 			int light
 	) {
-		Matrix4f m = matrices.peek().getPositionMatrix();
-		MatrixStack.Entry entry = matrices.peek();
-		int ov = OverlayTexture.DEFAULT_UV;
+		Matrix4f m = matrices.last().pose();
+		PoseStack.Pose entry = matrices.last();
+		int ov = OverlayTexture.NO_OVERLAY;
 
 		quad(vc, entry, m, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0, 0, 1, 0, r, g, b, a, light, ov);
 		quad(vc, entry, m, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, 0, -1, 0, r, g, b, a, light, ov);
@@ -569,7 +822,7 @@ public final class FixtureRenderUtils {
 	}
 
 	private static void quad(
-			VertexConsumer vc, MatrixStack.Entry entry, Matrix4f m,
+			VertexConsumer vc, PoseStack.Pose entry, Matrix4f m,
 			float x0, float y0, float z0,
 			float x1, float y1, float z1,
 			float x2, float y2, float z2,
@@ -578,9 +831,16 @@ public final class FixtureRenderUtils {
 			int r, int g, int b, int a,
 			int light, int overlay
 	) {
-		vc.vertex(m, x0, y0, z0).color(r, g, b, a).texture(0, 0).overlay(overlay).light(light).normal(entry, nx, ny, nz);
-		vc.vertex(m, x1, y1, z1).color(r, g, b, a).texture(1, 0).overlay(overlay).light(light).normal(entry, nx, ny, nz);
-		vc.vertex(m, x2, y2, z2).color(r, g, b, a).texture(1, 1).overlay(overlay).light(light).normal(entry, nx, ny, nz);
-		vc.vertex(m, x3, y3, z3).color(r, g, b, a).texture(0, 1).overlay(overlay).light(light).normal(entry, nx, ny, nz);
+//? if >=1.20.5 {
+		vc.addVertex(m, x0, y0, z0).setColor(r, g, b, a).setUv(0, 0).setOverlay(overlay).setLight(light).setNormal(entry, nx, ny, nz);
+		vc.addVertex(m, x1, y1, z1).setColor(r, g, b, a).setUv(1, 0).setOverlay(overlay).setLight(light).setNormal(entry, nx, ny, nz);
+		vc.addVertex(m, x2, y2, z2).setColor(r, g, b, a).setUv(1, 1).setOverlay(overlay).setLight(light).setNormal(entry, nx, ny, nz);
+		vc.addVertex(m, x3, y3, z3).setColor(r, g, b, a).setUv(0, 1).setOverlay(overlay).setLight(light).setNormal(entry, nx, ny, nz);
+//?} else {
+		/*vc.vertex(m, x0, y0, z0).color(r, g, b, a).uv(0, 0).overlayCoords(overlay).uv2(light).normal(entry.normal(), nx, ny, nz).endVertex();
+		vc.vertex(m, x1, y1, z1).color(r, g, b, a).uv(1, 0).overlayCoords(overlay).uv2(light).normal(entry.normal(), nx, ny, nz).endVertex();
+		vc.vertex(m, x2, y2, z2).color(r, g, b, a).uv(1, 1).overlayCoords(overlay).uv2(light).normal(entry.normal(), nx, ny, nz).endVertex();
+		vc.vertex(m, x3, y3, z3).color(r, g, b, a).uv(0, 1).overlayCoords(overlay).uv2(light).normal(entry.normal(), nx, ny, nz).endVertex();
+*///?}
 	}
 }
