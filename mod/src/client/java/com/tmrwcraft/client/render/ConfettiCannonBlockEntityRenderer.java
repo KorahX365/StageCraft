@@ -69,10 +69,13 @@ public class ConfettiCannonBlockEntityRenderer implements BlockEntityRenderer<Co
 		DmxUniverse universe = TmrwCraftClientMod.getDmxManager().getUniverse(entity.getUniverse());
 		int addr = entity.getStartAddress();
 		int trigger = universe.getChannel(addr);
+		Level world = entity.getLevel();
+		if (trigger <= 127 && world != null && world.hasNeighborSignal(entity.getBlockPos())) {
+			trigger = 255;
+		}
 		if (trigger <= 127) {
 			return;
 		}
-		Level world = entity.getLevel();
 		if (world == null) {
 			return;
 		}

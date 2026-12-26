@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/matrix_panel"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/matrix_panel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/matrix_panel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/matrix_panel",
+      "y": 270
     }
   }
 }

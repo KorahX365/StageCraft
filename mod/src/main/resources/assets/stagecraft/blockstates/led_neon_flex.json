@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/led_neon_flex"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/led_neon_flex",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/led_neon_flex",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/led_neon_flex",
+      "y": 270
     }
   }
 }

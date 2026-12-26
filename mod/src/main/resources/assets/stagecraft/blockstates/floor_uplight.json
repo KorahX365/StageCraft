@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/floor_uplight"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/floor_uplight",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/floor_uplight",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/floor_uplight",
+      "y": 270
     }
   }
 }

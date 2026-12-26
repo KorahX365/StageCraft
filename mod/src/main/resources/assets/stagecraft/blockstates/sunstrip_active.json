@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/sunstrip_active"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/sunstrip_active",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/sunstrip_active",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/sunstrip_active",
+      "y": 270
     }
   }
 }

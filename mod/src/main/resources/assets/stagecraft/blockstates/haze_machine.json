@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/haze_machine"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/haze_machine",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/haze_machine",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/haze_machine",
+      "y": 270
     }
   }
 }

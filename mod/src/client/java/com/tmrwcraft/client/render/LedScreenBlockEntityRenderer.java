@@ -353,6 +353,7 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 		if (isBanner) {
 			double t = (nowMs / 1000.0) * speed;
 			matrices.pushPose();
+			FixtureRenderUtils.applyFacing(matrices, entity.getBlockState());
 			VertexConsumer vc = vertexConsumers.getBuffer(FixtureRenderUtils.BEAM_RENDER_LAYER);
 			Matrix4f m = matrices.last().pose();
 			var dmxMgr = TmrwCraftClientMod.getDmxManager();
@@ -406,6 +407,7 @@ public class LedScreenBlockEntityRenderer implements BlockEntityRenderer<LedScre
 		double t = (nowMs / 1000.0) * speed;
 
 		matrices.pushPose();
+		FixtureRenderUtils.applyFacing(matrices, entity.getBlockState());
 		VertexConsumer vc = vertexConsumers.getBuffer(FixtureRenderUtils.BEAM_RENDER_LAYER);
 		Matrix4f m = matrices.last().pose();
 

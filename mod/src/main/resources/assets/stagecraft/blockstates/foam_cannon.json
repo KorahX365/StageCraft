@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/foam_cannon"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/foam_cannon",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/foam_cannon",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/foam_cannon",
+      "y": 270
     }
   }
 }

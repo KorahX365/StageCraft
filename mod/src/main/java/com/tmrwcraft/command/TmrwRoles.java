@@ -114,7 +114,23 @@ public final class TmrwRoles {
 		}
 	}
 
+	private static boolean checkFabricPerm(CommandSourceStack src, String node) {
+		try {
+			if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("fabric-permissions-api-v0")) {
+				Class<?> perms = Class.forName("me.lucko.fabric.api.permissions.v0.Permissions");
+				Object res = perms.getMethod("check", CommandSourceStack.class, String.class, boolean.class)
+						.invoke(null, src, node, false);
+				return Boolean.TRUE.equals(res);
+			}
+		} catch (Throwable ignored) {
+		}
+		return false;
+	}
+
 	public static boolean hasOp(CommandSourceStack src) {
+		if (checkFabricPerm(src, "stagecraft.admin")) {
+			return true;
+		}
 //? if >=26.1 {
 		/*return src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
 *///?} else if >=1.21.11 {
@@ -127,6 +143,14 @@ public final class TmrwRoles {
 	public static boolean canControl(CommandSourceStack src, Role... allowed) {
 		if (hasOp(src)) {
 			return true;
+		}
+		if (checkFabricPerm(src, "stagecraft.role.foh")) {
+			return true;
+		}
+		for (Role a : allowed) {
+			if (checkFabricPerm(src, "stagecraft.role." + a.name().toLowerCase(Locale.ROOT))) {
+				return true;
+			}
 		}
 		if (!(src.getEntity() instanceof ServerPlayer player)) {
 			return false;

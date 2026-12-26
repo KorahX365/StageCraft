@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/water_fountain"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/water_fountain",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/water_fountain",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/water_fountain",
+      "y": 270
     }
   }
 }

@@ -1,5 +1,19 @@
 {
   "variants": {
-    "": { "model": "stagecraft:block/foh_console" }
+    "facing=north": {
+      "model": "stagecraft:block/foh_console"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/foh_console",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/foh_console",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/foh_console",
+      "y": 270
+    }
   }
 }

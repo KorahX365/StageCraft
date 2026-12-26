@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/truss"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/truss",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/truss",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/truss",
+      "y": 270
     }
   }
 }

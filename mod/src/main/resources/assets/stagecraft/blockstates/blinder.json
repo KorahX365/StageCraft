@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/blinder"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/blinder",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/blinder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/blinder",
+      "y": 270
     }
   }
 }

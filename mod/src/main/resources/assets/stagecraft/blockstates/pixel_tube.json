@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/pixel_tube"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/pixel_tube",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/pixel_tube",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/pixel_tube",
+      "y": 270
     }
   }
 }

@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/strobe_bar"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/strobe_bar",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/strobe_bar",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/strobe_bar",
+      "y": 270
     }
   }
 }

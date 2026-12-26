@@ -67,6 +67,10 @@ public class PyroJetBlockEntityRenderer implements BlockEntityRenderer<PyroJetBl
 		int mode = universe.getChannel(addr);
 		float heightNorm = Math.max(0.30f, universe.getNormalized(addr + 1));
 
+		if (mode <= 20 && entity.getLevel() != null && entity.getLevel().hasNeighborSignal(entity.getBlockPos())) {
+			mode = 80;
+			heightNorm = 0.85f;
+		}
 		if (mode <= 20) {
 			return;
 		}

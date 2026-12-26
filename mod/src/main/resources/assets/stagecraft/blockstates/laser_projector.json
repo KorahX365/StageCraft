@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/laser_projector"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/laser_projector",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/laser_projector",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/laser_projector",
+      "y": 270
     }
   }
 }

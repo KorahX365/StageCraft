@@ -75,6 +75,12 @@ public class LedBarBlockEntityRenderer implements BlockEntityRenderer<LedBarBloc
 			strobeMult = (phase % 1.0) < 0.45 ? 1.0f : 0.0f;
 		}
 		float intensity = dim * strobeMult;
+		if (intensity <= 0.01f && entity.getLevel() != null && entity.getLevel().hasNeighborSignal(entity.getBlockPos())) {
+			intensity = 1.0f;
+			r = 0.1f;
+			g = 0.85f;
+			b = 1.0f;
+		}
 		if (intensity <= 0.01f || (r <= 0.01f && g <= 0.01f && b <= 0.01f)) {
 			return;
 		}
@@ -85,7 +91,15 @@ public class LedBarBlockEntityRenderer implements BlockEntityRenderer<LedBarBloc
 			return;
 		}
 
+		ModCompatHooks.emitPointLight(
+				entity.getBlockPos().getX() + 0.5f,
+				entity.getBlockPos().getY() + 0.5f,
+				entity.getBlockPos().getZ() + 0.5f,
+				r, g, b, 8.0f * intensity
+		);
+
 		matrices.pushPose();
+		FixtureRenderUtils.applyFacing(matrices, entity.getBlockState());
 		VertexConsumer vc = vertexConsumers.getBuffer(FixtureRenderUtils.BEAM_RENDER_LAYER);
 		Matrix4f m = matrices.last().pose();
 		float a = Math.min(0.95f, 0.90f * intensity);

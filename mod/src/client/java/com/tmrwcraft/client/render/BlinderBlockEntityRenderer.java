@@ -77,11 +77,25 @@ public class BlinderBlockEntityRenderer implements BlockEntityRenderer<BlinderBl
 			strobeMult = (phase % 1.0) < 0.45 ? 1.0f : 0.0f;
 		}
 		float intensity = dim * strobeMult;
+		if (intensity <= 0.01f && entity.getLevel() != null && entity.getLevel().hasNeighborSignal(entity.getBlockPos())) {
+			intensity = 1.0f;
+			r = 1.0f;
+			g = 0.85f;
+			b = 0.65f;
+		}
 		if (intensity <= 0.01f || (r <= 0.01f && g <= 0.01f && b <= 0.01f)) {
 			return;
 		}
 
+		ModCompatHooks.emitPointLight(
+				entity.getBlockPos().getX() + 0.5f,
+				entity.getBlockPos().getY() + 0.5f,
+				entity.getBlockPos().getZ() + 0.5f,
+				r, g, b, 10.0f * intensity
+		);
+
 		matrices.pushPose();
+		FixtureRenderUtils.applyFacing(matrices, entity.getBlockState());
 		matrices.translate(0.5, 0.5, 0.25);
 		FixtureRenderUtils.mulPose(matrices, Axis.XN.rotationDegrees(90.0f));
 

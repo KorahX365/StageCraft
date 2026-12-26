@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/searchlight_cannon"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/searchlight_cannon",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/searchlight_cannon",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/searchlight_cannon",
+      "y": 270
     }
   }
 }

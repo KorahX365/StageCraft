@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/uv_blacklight"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/uv_blacklight",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/uv_blacklight",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/uv_blacklight",
+      "y": 270
     }
   }
 }

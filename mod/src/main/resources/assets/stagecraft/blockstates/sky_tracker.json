@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/sky_tracker"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/sky_tracker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/sky_tracker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/sky_tracker",
+      "y": 270
     }
   }
 }

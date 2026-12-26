@@ -77,6 +77,14 @@ public class FestivalFixtureBlockEntityRenderer implements BlockEntityRenderer<F
 		float fx = uni.getNormalized(addr + 4);
 		float angleNorm = uni.getNormalized(addr + 5);
 
+		if (dim <= 0.02f && entity.getLevel() != null && entity.getLevel().hasNeighborSignal(entity.getBlockPos())) {
+			dim = 1.0f;
+			if (r <= 0.01f && g <= 0.01f && b <= 0.01f) {
+				r = 1.0f;
+				g = 0.85f;
+				b = 0.35f;
+			}
+		}
 		if (dim <= 0.02f) {
 			return;
 		}

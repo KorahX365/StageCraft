@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/acl_pinspot"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/acl_pinspot",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/acl_pinspot",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/acl_pinspot",
+      "y": 270
     }
   }
 }

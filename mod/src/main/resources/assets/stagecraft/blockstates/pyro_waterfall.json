@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/pyro_waterfall"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/pyro_waterfall",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/pyro_waterfall",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/pyro_waterfall",
+      "y": 270
     }
   }
 }

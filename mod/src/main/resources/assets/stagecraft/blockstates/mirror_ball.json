@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/mirror_ball"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/mirror_ball",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/mirror_ball",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/mirror_ball",
+      "y": 270
     }
   }
 }

@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/confetti_blower"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/confetti_blower",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/confetti_blower",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/confetti_blower",
+      "y": 270
     }
   }
 }

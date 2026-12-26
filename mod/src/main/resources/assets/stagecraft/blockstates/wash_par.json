@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/wash_par"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/wash_par",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/wash_par",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/wash_par",
+      "y": 270
     }
   }
 }

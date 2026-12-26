@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/firework_mortar"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/firework_mortar",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/firework_mortar",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/firework_mortar",
+      "y": 270
     }
   }
 }

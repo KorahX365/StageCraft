@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/pyro_mine_fan"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/pyro_mine_fan",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/pyro_mine_fan",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/pyro_mine_fan",
+      "y": 270
     }
   }
 }

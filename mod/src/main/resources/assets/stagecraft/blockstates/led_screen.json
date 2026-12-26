@@ -1,6 +1,12 @@
 {
   "variants": {
-    "banner=false": { "model": "stagecraft:block/led_screen" },
-    "banner=true": { "model": "stagecraft:block/led_screen" }
+    "banner=false,facing=north": { "model": "stagecraft:block/led_screen" },
+    "banner=false,facing=east":  { "model": "stagecraft:block/led_screen", "y": 90 },
+    "banner=false,facing=south": { "model": "stagecraft:block/led_screen", "y": 180 },
+    "banner=false,facing=west":  { "model": "stagecraft:block/led_screen", "y": 270 },
+    "banner=true,facing=north":  { "model": "stagecraft:block/led_screen" },
+    "banner=true,facing=east":   { "model": "stagecraft:block/led_screen", "y": 90 },
+    "banner=true,facing=south":  { "model": "stagecraft:block/led_screen", "y": 180 },
+    "banner=true,facing=west":   { "model": "stagecraft:block/led_screen", "y": 270 }
   }
 }

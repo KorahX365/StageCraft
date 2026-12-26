@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/low_fog"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/low_fog",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/low_fog",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/low_fog",
+      "y": 270
     }
   }
 }

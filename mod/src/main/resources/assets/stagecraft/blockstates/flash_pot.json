@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "stagecraft:block/flash_pot"
+    },
+    "facing=east": {
+      "model": "stagecraft:block/flash_pot",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "stagecraft:block/flash_pot",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "stagecraft:block/flash_pot",
+      "y": 270
     }
   }
 }

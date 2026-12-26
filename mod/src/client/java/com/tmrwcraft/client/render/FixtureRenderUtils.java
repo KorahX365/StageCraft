@@ -106,6 +106,23 @@ public final class FixtureRenderUtils {
 //?}
 	}
 
+	public static void applyFacing(PoseStack matrices, net.minecraft.world.level.block.state.BlockState state) {
+		if (state != null && state.hasProperty(AbstractFixtureBlock.FACING)) {
+			Direction facing = state.getValue(AbstractFixtureBlock.FACING);
+			float rotY = switch (facing) {
+				case SOUTH -> 180.0f;
+				case WEST -> 90.0f;
+				case EAST -> -90.0f;
+				default -> 0.0f;
+			};
+			if (rotY != 0.0f) {
+				matrices.translate(0.5, 0.5, 0.5);
+				mulPose(matrices, com.mojang.math.Axis.YP.rotationDegrees(rotY));
+				matrices.translate(-0.5, -0.5, -0.5);
+			}
+		}
+	}
+
 //? if >=1.21.9 {
 	/*public static final class CompatRenderState<T extends BlockEntity> extends BlockEntityRenderState {
 		public T be;
