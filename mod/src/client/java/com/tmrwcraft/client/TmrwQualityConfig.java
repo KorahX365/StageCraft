@@ -47,11 +47,13 @@ public final class TmrwQualityConfig {
 	public int ledWallQuality = 3;           // 1=Low(96x32@15Hz), 2=Med(144x48@24Hz), 3=High(192x64@30Hz), 4=Ultra(256x86@60Hz)
 	public int renderDistance = 224;         // 64..256 blocks
 	public boolean extraFixturesEnabled = true; // U12 architectural/ambient fixtures
+	public boolean modEnabled = true;           // Debug master switch to disable StageCraft in-game
 	public Set<String> configuredWorlds = new HashSet<>();
 
 	public static synchronized TmrwQualityConfig get() {
 		if (INSTANCE == null) {
 			INSTANCE = load();
+			com.tmrwcraft.TmrwCraftMod.MOD_ENABLED = INSTANCE.modEnabled;
 		}
 		return INSTANCE;
 	}

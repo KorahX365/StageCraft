@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
  */
 public class QualitySettingsScreen extends Screen {
 	private static final int PW = 420;
-	private static final int PH = 236;
+	private static final int PH = 264;
 	private final String worldKey;
 	private final boolean firstJoinPrompt;
 	private final TmrwQualityConfig.Preset recommended;
@@ -159,6 +159,19 @@ public class QualitySettingsScreen extends Screen {
 			}
 			onClose();
 		}));
+
+		addRenderableWidget(BedrockUi.button(leftX, y + 132, PW - 28, 20,
+				"StageCraft Mod (Debug): " + (q.modEnabled ? "ON" : "OFF"),
+				q.modEnabled ? BedrockUi.EMERALD : BedrockUi.RED, b -> {
+					q.modEnabled = !q.modEnabled;
+					com.tmrwcraft.TmrwCraftMod.MOD_ENABLED = q.modEnabled;
+					if (!q.modEnabled) {
+						com.tmrwcraft.TmrwCraftClientMod.getAudioEngine().stop();
+						com.tmrwcraft.TmrwCraftClientMod.getDmxManager().reset();
+					}
+					q.save();
+					rebuild();
+				}));
 	}
 
 	@Override

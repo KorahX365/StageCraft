@@ -87,6 +87,7 @@ public class TmrwCraftClientMod implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		TmrwCraftMod.LOGGER.info("Initializing TmrwCraft Client Engine");
+		TmrwCraftMod.MOD_ENABLED = TmrwQualityConfig.get().modEnabled;
 
 //? if >=26.4 {
 		/*regBer(TmrwBlocks.MOVING_HEAD_BLOCK_ENTITY, MovingHeadBlockEntityRenderer::new);
@@ -187,6 +188,20 @@ public class TmrwCraftClientMod implements ClientModInitializer {
 *///?}
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (!TmrwCraftMod.MOD_ENABLED) {
+				if (openQualityDelayTicks > 0) {
+					openQualityDelayTicks--;
+				} else if (openQualityDelayTicks == 0) {
+					openQualityDelayTicks = -1;
+					String key = TmrwQualityConfig.currentWorldKey(client);
+//? if >=26.1 {
+					/*client.setScreenAndShow(new QualitySettingsScreen(key, false));
+*///?} else {
+					client.setScreen(new QualitySettingsScreen(key, false));
+//?}
+				}
+				return;
+			}
 			if (client.getMusicManager() != null) {
 				client.getMusicManager().stopPlaying();
 			}
@@ -279,6 +294,19 @@ public class TmrwCraftClientMod implements ClientModInitializer {
 						.then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("quality")
 								.executes(ctx -> {
 									openQualityDelayTicks = 2;
+									return 1;
+								}))
+						.then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("toggle")
+								.executes(ctx -> {
+									TmrwQualityConfig q = TmrwQualityConfig.get();
+									q.modEnabled = !q.modEnabled;
+									TmrwCraftMod.MOD_ENABLED = q.modEnabled;
+									if (!q.modEnabled) {
+										AUDIO_ENGINE.stop();
+										DMX_MANAGER.reset();
+									}
+									q.save();
+									ctx.getSource().sendFeedback(Component.literal("§6[StageCraft] §fMod " + (q.modEnabled ? "§aENABLED" : "§cDISABLED")));
 									return 1;
 								}))
 						.then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("testbeam")

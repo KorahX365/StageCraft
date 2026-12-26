@@ -32,6 +32,7 @@ import org.slf4j.LoggerFactory;
 public class TmrwCraftMod implements ModInitializer {
 	public static final String MOD_ID = "stagecraft";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+	public static volatile boolean MOD_ENABLED = true;
 
 	private static final ServerDmxManager DMX_MANAGER = new ServerDmxManager();
 
@@ -66,10 +67,13 @@ public class TmrwCraftMod implements ModInitializer {
 			StageCraftTelemetry.onServerStopping();
 			DMX_MANAGER.stop();
 		});
-		ServerTickEvents.END_SERVER_TICK.register(CrowdVoteManager::tick);
-		ServerTickEvents.END_SERVER_TICK.register(VipDancerManager::tick);
-		ServerTickEvents.END_SERVER_TICK.register(srv -> StandaloneShowEngine.tick(srv, DMX_MANAGER));
-		ServerTickEvents.END_SERVER_TICK.register(StageCraftTelemetry::tick);
+		ServerTickEvents.END_SERVER_TICK.register(srv -> {
+			if (!MOD_ENABLED) return;
+			CrowdVoteManager.tick(srv);
+			VipDancerManager.tick(srv);
+			StandaloneShowEngine.tick(srv, DMX_MANAGER);
+			StageCraftTelemetry.tick(srv);
+		});
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			DMX_MANAGER.sendInitialState(handler.getPlayer());
