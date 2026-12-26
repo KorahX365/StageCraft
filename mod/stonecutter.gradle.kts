@@ -60,6 +60,10 @@ stonecutter parameters {
             replace(".setInvulnerable(", ".setPermanentlyInvulnerable(")
         }
         string(current.parsed >= "26.4") {
+            replace("com.mojang.brigadier.arguments.IntegerArgumentType", "net.minecraft.commands.arguments.IntegerArgument")
+            replace("IntegerArgumentType", "IntegerArgument")
+            replace("com.mojang.brigadier.arguments.StringArgumentType", "net.minecraft.commands.arguments.StringArgument")
+            replace("StringArgumentType", "StringArgument")
         }
     }
 }
